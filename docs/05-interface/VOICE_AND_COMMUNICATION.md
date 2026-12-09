@@ -22,7 +22,7 @@ Simple Voice Chat est l'infrastructure vocale obligatoire pour une partie compl�
 - Réactivé au début de journée lorsque les portes des chambres sont déverrouillées.
 
 ## 3. Téléphone
-Plein écran. Contacts, appels individuels, messages, historique, appels manqués et notifications. Les téléphones sont disponibles à partir de la première nuit, puis pendant nuit et annonces ; ils sont coupés pendant une pause. Les numéros des joueurs sont publics ; les contacts affichent numéro et pseudonyme.
+Plein écran. Contacts, appels individuels, messages, historique, appels manqués et notifications. Les téléphones sont disponibles à partir de la première nuit, puis tout le temps (nuit, journée et annonces) ; ils sont coupés pendant une pause (décision de Tim du 2026-12-09). Les numéros des joueurs sont publics ; les contacts affichent numéro et pseudonyme.
 
 ## 4. Portée asymétrique pendant un appel
 - Le participant entend les joueurs proches jusqu'à 16 blocs.

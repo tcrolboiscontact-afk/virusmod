@@ -31,7 +31,7 @@
 - [x] Phase 5 : décisions de Tim (1A 2A 3A 4A 5A).
 - [x] Mini-jeux d'analyse et de clonage (phase 6).
 - [x] Caméras et moniteurs (phase 6).
-- [ ] Phase 6 : décisions de Tim (heure virtuelle, téléphone, mini-jeux, portée de tir, corps du Justicier, touche du téléphone).
+- [x] Phase 6 : décisions de Tim (1A, téléphone tout le temps sauf pause, 3A 4A 5A 6A).
 - [ ] Ressources graphiques des objets de rôle (objets vanilla renommés pour l'instant).
 - [ ] Valider le schéma SQLite et les migrations.
 - [ ] Définir les contrats réseau et les stratégies de synchronisation.

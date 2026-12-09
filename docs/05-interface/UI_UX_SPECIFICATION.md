@@ -54,6 +54,7 @@ L'interface n'est jamais une autorité. Les permissions et données affichées s
 
 ## 11. Implémentation (phase 6)
 - Contrat réseau : `integration/fabric/network/VirusPayloads` (charges typées et bornées). Le client n'envoie que des intentions, que le moteur revalide.
+- Téléphone : utilisable par les vivants à partir de la première nuit, de jour comme de nuit et pendant les annonces, sauf en pause.
 - HUD : phase, heure virtuelle (jour de 08:00 à 20:00, annonces à 20:00, nuit de 20:00 à 08:00), pause, spectateur, barre de progression. Les clients sans le mod reçoivent la même information dans la barre d'action.
 - Annonces publiques affichées 15 s en haut de l'écran ; notifications privées 8 s en bas à droite (et dans le chat).
 - Écrans : révélation privée (bouton actif après le temps minimum de lecture), terminaux, vote d'infection de la nuit 1, mini-jeux, téléphone (contacts ; appels et messages en phase 7), révélation finale, administration (`/virus admin`, sans aucun rôle).

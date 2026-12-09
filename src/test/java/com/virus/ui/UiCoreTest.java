@@ -44,14 +44,16 @@ class UiCoreTest {
 	}
 
 	@Test
-	void hudHoldsNoSecretAndOffersThePhoneOnlyAtNightAndAnnouncements() {
+	void hudHoldsNoSecretAndOffersThePhoneExceptDuringAPause() {
 		GameSession session = TestSessions.standard();
 		UUID alive = TestSessions.id(session, 4);
 		TestSessions.at(session, GamePhase.DAY, 2);
 		HudSnapshot day = HudSnapshot.of(session, alive, 360_000, 180_000, false);
 		assertEquals("Jour 2", day.phaseLabel());
 		assertEquals("14:00", day.virtualTime());
-		assertFalse(day.phoneAvailable());
+		assertTrue(day.phoneAvailable(), "all the time");
+		TestSessions.at(session, GamePhase.INTRODUCTION, 0);
+		assertFalse(HudSnapshot.of(session, alive, 30_000, 0, false).phoneAvailable(), "not before the first night");
 		assertFalse(day.spectator());
 		TestSessions.at(session, GamePhase.NIGHT, 3);
 		assertTrue(HudSnapshot.of(session, alive, 60_000, 60_000, false).phoneAvailable());

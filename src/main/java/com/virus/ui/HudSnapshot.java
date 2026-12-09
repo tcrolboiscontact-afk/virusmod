@@ -11,7 +11,7 @@ import java.util.UUID;
  * progress. Holds no secret.
  *
  * @param progress       elapsed fraction of the phase, 0 to 1
- * @param phoneAvailable phone usable now (VOICE_AND_COMMUNICATION §3: night and announcements, not paused)
+ * @param phoneAvailable phone usable now (decision 2026-12-09: from the first night, all the time except during a pause)
  */
 public record HudSnapshot(int day, String phaseLabel, String virtualTime, double progress, long remainingSeconds,
 		boolean paused, boolean spectator, boolean phoneAvailable) {
@@ -21,7 +21,8 @@ public record HudSnapshot(int day, String phaseLabel, String virtualTime, double
 		double progress = phaseMillis <= 0 ? 0 : 1.0 - (double) remainingMillis / phaseMillis;
 		Optional<SessionPlayer> player = session.player(viewer);
 		boolean spectator = player.map(p -> !p.alive()).orElse(true);
-		boolean phone = !spectator && !paused && (phase == GamePhase.NIGHT || phase == GamePhase.ANNOUNCEMENTS);
+		boolean phone = !spectator && !paused
+				&& (phase == GamePhase.NIGHT || phase == GamePhase.DAY || phase == GamePhase.ANNOUNCEMENTS);
 		return new HudSnapshot(session.day(), label(phase, session.day()), VirtualClock.format(phase, progress),
 				Math.max(0, Math.min(1, progress)), (remainingMillis + 999) / 1000, paused, spectator, phone);
 	}
