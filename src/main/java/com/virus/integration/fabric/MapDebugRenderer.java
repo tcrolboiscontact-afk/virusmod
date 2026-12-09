@@ -13,6 +13,7 @@ import java.util.UUID;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,7 +114,7 @@ public final class MapDebugRenderer {
 			}
 		}
 		if (nearest.label != null) {
-			player.displayClientMessage(Component.literal("[debug] " + nearest.label), true);
+			player.connection.send(new ClientboundSetActionBarTextPacket(Component.literal("[debug] " + nearest.label)));
 		}
 	}
 

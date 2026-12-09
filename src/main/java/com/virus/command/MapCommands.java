@@ -50,7 +50,7 @@ final class MapCommands {
 		this.debug = debug;
 	}
 
-	private MapService map() {
+	private MapService mapService() {
 		return context.map();
 	}
 
@@ -59,15 +59,15 @@ final class MapCommands {
 	}
 
 	private Stream<String> roomIds() {
-		return map().current().rooms().stream().map(room -> room.id());
+		return mapService().current().rooms().stream().map(room -> room.id());
 	}
 
 	private Stream<String> areaIds() {
-		return map().current().areas().stream().map(area -> area.id());
+		return mapService().current().areas().stream().map(area -> area.id());
 	}
 
 	private Stream<String> markerIds() {
-		MapDefinition current = map().current();
+		MapDefinition current = mapService().current();
 		return Stream.of(current.markers().stream().map(m -> m.id()), current.doors().stream().map(d -> d.id()),
 				current.teleports().stream().map(t -> t.id())).flatMap(s -> s);
 	}
@@ -158,17 +158,17 @@ final class MapCommands {
 	LiteralArgumentBuilder<CommandSourceStack> map() {
 		return Commands.literal("map")
 				.then(Commands.literal("validate").executes(ctx -> {
-					ValidationReport report = map().validate(new FabricWorldInspector(ctx.getSource().getServer()));
+					ValidationReport report = mapService().validate(new FabricWorldInspector(ctx.getSource().getServer()));
 					report(ctx.getSource(), report, "Carte valide.", "Carte invalide : le lancement d'une partie serait bloqué.");
-					if (map().isDirty()) {
+					if (mapService().isDirty()) {
 						colored(ctx.getSource(), "Modifications non sauvegardées.", ChatFormatting.YELLOW);
 					}
 					return report.hasErrors() ? 0 : 1;
 				}))
-				.then(Commands.literal("save").executes(ctx -> result(ctx, map().save())))
+				.then(Commands.literal("save").executes(ctx -> result(ctx, mapService().save())))
 				.then(Commands.literal("reload")
-						.executes(ctx -> result(ctx, map().reload(false)))
-						.then(Commands.literal("confirm").executes(ctx -> result(ctx, map().reload(true)))))
+						.executes(ctx -> result(ctx, mapService().reload(false)))
+						.then(Commands.literal("confirm").executes(ctx -> result(ctx, mapService().reload(true)))))
 				.then(Commands.literal("setgathering").executes(ctx -> {
 					requireMapWorld(ctx);
 					return result(ctx, editor().setGatheringPoint(playerLocation(ctx)));
@@ -176,7 +176,7 @@ final class MapCommands {
 				.then(Commands.literal("tp")
 						.then(Commands.argument("target", StringArgumentType.word())
 								.suggests(suggest(ctx -> Stream.concat(Stream.of("gathering"),
-										Stream.concat(map().current().teleports().stream().map(t -> t.id()), roomIds()))))
+										Stream.concat(mapService().current().teleports().stream().map(t -> t.id()), roomIds()))))
 								.executes(this::teleport)))
 				.then(Commands.literal("debug")
 						.then(debugLayer("rooms", MapDebugRenderer.Layer.ROOMS))
@@ -227,7 +227,7 @@ final class MapCommands {
 
 	private int moveMarker(CommandContext<CommandSourceStack> ctx, boolean target) throws CommandSyntaxException {
 		requireMapWorld(ctx);
-		boolean door = map().current().door(id(ctx)).isPresent();
+		boolean door = mapService().current().door(id(ctx)).isPresent();
 		Optional<MapPosition> block = blockFor(ctx, door ? MarkerType.DOOR : MarkerType.OBJECT, target);
 		if (block.isEmpty()) {
 			return 0;
@@ -259,7 +259,7 @@ final class MapCommands {
 	}
 
 	private int list(CommandContext<CommandSourceStack> ctx, MarkerType filter) {
-		MapDefinition current = map().current();
+		MapDefinition current = mapService().current();
 		CommandSourceStack source = ctx.getSource();
 		info(source, "=== Marqueurs de " + current.id() + " ===");
 		current.markers().stream().filter(m -> filter == null || m.type() == filter).forEach(m -> info(source,
@@ -277,7 +277,7 @@ final class MapCommands {
 	}
 
 	private int markerInfo(CommandContext<CommandSourceStack> ctx) {
-		MapDefinition current = map().current();
+		MapDefinition current = mapService().current();
 		String id = id(ctx);
 		Optional<String> text = current.marker(id).map(m -> m.type() + (m.terminalType() == null ? "" : "/" + m.terminalType())
 						+ ", position " + format(m.location()) + ", pièce " + (m.roomId() == null ? "aucune" : m.roomId()))
@@ -295,8 +295,8 @@ final class MapCommands {
 
 	private int teleport(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
 		String target = StringArgumentType.getString(ctx, "target");
-		Optional<MapLocation> destination = map().current().destinationOf(target);
-		Optional<ServerLevel> level = new FabricWorldInspector(ctx.getSource().getServer()).level(map().current().worldId());
+		Optional<MapLocation> destination = mapService().current().destinationOf(target);
+		Optional<ServerLevel> level = new FabricWorldInspector(ctx.getSource().getServer()).level(mapService().current().worldId());
 		if (destination.isEmpty() || level.isEmpty()) {
 			ctx.getSource().sendFailure(Component.literal("Destination inconnue ou non configurée : " + target + "."));
 			return 0;
@@ -308,9 +308,9 @@ final class MapCommands {
 
 	private void requireMapWorld(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
 		ServerPlayer player = ctx.getSource().getPlayerOrException();
-		Optional<ServerLevel> level = new FabricWorldInspector(ctx.getSource().getServer()).level(map().current().worldId());
+		Optional<ServerLevel> level = new FabricWorldInspector(ctx.getSource().getServer()).level(mapService().current().worldId());
 		if (level.isPresent() && player.level() != level.get()) {
-			colored(ctx.getSource(), "Attention : vous n'êtes pas dans le monde de la carte (" + map().current().worldId() + ").",
+			colored(ctx.getSource(), "Attention : vous n'êtes pas dans le monde de la carte (" + mapService().current().worldId() + ").",
 					ChatFormatting.YELLOW);
 		}
 	}
