@@ -5,6 +5,8 @@ import com.virus.config.ConfigService;
 import com.virus.config.ValidationIssue;
 import com.virus.config.ValidationReport;
 import com.virus.config.VirusConfig;
+import com.virus.game.GameEngine;
+import com.virus.game.GameSettings;
 import com.virus.map.MapService;
 import com.virus.map.WorldInspector;
 import java.util.ArrayList;
@@ -12,8 +14,8 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * Pre-launch validation and manual launch (LOBBY_SPECIFICATION §3 and §4, steps 1, 2 and the
- * bedroom part of step 4). Session creation, roles and numbers arrive in roadmap phase 3.
+ * Pre-launch validation and manual launch (LOBBY_SPECIFICATION §3 and §4): validation, lobby
+ * lock, bedrooms, then the {@link GameEngine} creates the session, roles and numbers.
  */
 public final class LaunchService {
 	private static final String LOBBY = "lobby";
@@ -23,9 +25,11 @@ public final class LaunchService {
 	private final MapService map;
 	private final BedroomAssignmentService bedrooms;
 	private final BooleanSupplier voiceChatPresent;
+	private final GameEngine engine;
 
 	public LaunchService(LobbyService lobby, ConfigService config, MapService map, BedroomAssignmentService bedrooms,
-			BooleanSupplier voiceChatPresent) {
+			BooleanSupplier voiceChatPresent, GameEngine engine) {
+		this.engine = engine;
 		this.lobby = lobby;
 		this.config = config;
 		this.map = map;
@@ -40,7 +44,7 @@ public final class LaunchService {
 		int present = lobby.members().size();
 		int participants = Math.min(present, ConfigLimits.MAX_PLAYERS);
 
-		if (lobby.isLocked()) {
+		if (lobby.isLocked() || engine.isRunning()) {
 			issues.add(ValidationIssue.error(LOBBY, "", "une partie est déjà lancée (une seule partie active)"));
 		}
 		if (present < ConfigLimits.MIN_PLAYERS) {
@@ -91,6 +95,7 @@ public final class LaunchService {
 		List<LobbyMember> spectators = members.subList(participants.size(), members.size());
 		LaunchPlan plan = new LaunchPlan(participants, spectators, bedrooms.assign(participants, map.current()));
 		lobby.lock(plan);
+		engine.start(plan, GameSettings.from(config.current().gameplay()));
 		return new LaunchOutcome(plan, report);
 	}
 

@@ -103,3 +103,16 @@ Même séquence que la première nuit, sans nouveau vote d'infection terroriste.
 - Au-delà de 12 joueurs présents au lancement, les joueurs supplémentaires deviennent spectateurs.
 - Aucune sanction automatique d'inactivité (AFK) en V1.
 - Une expulsion est traitée comme une déconnexion : le joueur peut revenir et retrouve son rôle.
+
+## 14. Implémentation (phase 3, 2026-12-09)
+- `/virus start` valide, verrouille le lobby puis crée la session : rôles selon le tableau fixe, porteur d'anticorps secret parmi les citoyens ordinaires, numéros aléatoires, chambres.
+- Enchaînement : révélation → introduction → nuit 1 → jour 1 → annonces → nuit 2 → … Les durées sont figées au lancement. Une horloge unique compte le temps réel ; elle est gelée en pause.
+- Révélation provisoire dans le chat (écran en phase 6). Confirmation par `/virus confirm` après la durée minimale ; on passe à l'introduction quand tous ont confirmé ou à l'expiration.
+- Introduction : `/virus skip` (hôte) la passe ; durée 0 = passée.
+- Nuit : joueurs vivants connectés téléportés au spawn de leur chambre, portes de chambres fermées et verrouillées (clic refusé). Fin de nuit : déverrouillage, sortie manuelle.
+- Pause : `/virus pause` et `/virus resume` (hôte) gèlent l'horloge ; pendant les annonces, la pause attend leur fin. Le gel des déplacements, capacités et communications viendra avec ces systèmes.
+- Connexions : un participant déconnecté reste dans la partie ; à son retour il retrouve tout (révélation renvoyée si besoin, retour en chambre la nuit). Toute autre personne devient spectateur.
+- Pendant la partie : mode aventure, aucun dégât vanilla, pas de faim ; chronomètre en barre d'action ; titres à chaque phase.
+- `/virus stop` (hôte) termine la partie sans vainqueur : nettoyage (inventaire, santé, faim, effets, XP), retour au point de rassemblement, tout le monde en mode aventure, lobby rouvert. Un arrêt du serveur termine aussi la partie (mode mémoire).
+- `/virus game` (hôte) : phase, temps restant, joueurs et connexions, sans aucun rôle.
+- Infection, éliminations et victoires : phase 4.

@@ -7,6 +7,10 @@ import com.virus.core.VirusContext;
 import com.virus.core.VirusLog;
 import com.virus.core.diagnostics.DiagnosticsService;
 import com.virus.persistence.PersistenceProviders;
+import com.virus.core.event.EventBus;
+import com.virus.game.GameEngine;
+import com.virus.game.RoleAssignmentService;
+import com.virus.game.TimeSource;
 import com.virus.lobby.BedroomAssignmentService;
 import com.virus.lobby.LaunchService;
 import com.virus.lobby.LobbyService;
@@ -52,8 +56,11 @@ public final class VirusBootstrap {
 		MapService map = new MapService(mapRepository, new MapValidationService(), lobby::isLocked,
 				config.current().server().map());
 		map.loadInitial();
+		EventBus events = new EventBus();
+		SecureRandom random = new SecureRandom();
+		GameEngine engine = new GameEngine(events, TimeSource.system(), new RoleAssignmentService(random));
 		LaunchService launch = new LaunchService(lobby, config, map,
-				new BedroomAssignmentService(new SecureRandom()), platform::voiceChatPresent);
+				new BedroomAssignmentService(random), platform::voiceChatPresent, engine);
 
 		PersistenceProviders.Selection persistence = PersistenceProviders.create(config.current().persistence());
 		DiagnosticsService diagnostics = new DiagnosticsService(platform, config, () -> persistence);
@@ -63,6 +70,6 @@ public final class VirusBootstrap {
 		}
 		LOGGER.info("VIRUS started (persistence: {}, config: {})", persistence.provider().type(),
 				config.isLaunchable() ? "valid" : "INVALID");
-		return new VirusContext(platform, config, persistence, diagnostics, map, new MapEditor(map), lobby, launch);
+		return new VirusContext(platform, config, persistence, diagnostics, map, new MapEditor(map), lobby, launch, events, engine);
 	}
 }

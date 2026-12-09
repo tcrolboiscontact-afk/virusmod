@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 
-/** Lobby commands: READY for every player, check / start / unlock for hosts. */
+/** Lobby commands: READY for every player, check / start for hosts. */
 final class LobbyCommands {
 	private final VirusContext context;
 
@@ -37,12 +37,11 @@ final class LobbyCommands {
 				.then(Commands.literal("off").executes(ctx -> setReady(ctx, false)));
 	}
 
-	/** {@code /virus lobby}: list for everyone, {@code check} and {@code unlock} for hosts. */
+	/** {@code /virus lobby}: list for everyone, {@code check} for hosts. */
 	LiteralArgumentBuilder<CommandSourceStack> lobbyNode() {
 		return Commands.literal("lobby")
 				.executes(this::list)
-				.then(Commands.literal("check").requires(VirusCommands.HOST).executes(this::check))
-				.then(Commands.literal("unlock").requires(VirusCommands.HOST).executes(this::unlock));
+				.then(Commands.literal("check").requires(VirusCommands.HOST).executes(this::check));
 	}
 
 	LiteralArgumentBuilder<CommandSourceStack> start() {
@@ -95,20 +94,7 @@ final class LobbyCommands {
 		}
 		broadcast(ctx, "Partie lancée : " + outcome.plan().participants().size() + " joueurs, "
 				+ outcome.plan().spectators().size() + " spectateur(s). Le lobby est verrouillé.");
-		colored(ctx.getSource(), "Chambres attribuées. La suite (session, rôles, révélation) arrive avec la phase 3 ; "
-				+ "« /virus lobby unlock » rouvre le lobby.", ChatFormatting.GRAY);
-		return 1;
-	}
-
-	private int unlock(CommandContext<CommandSourceStack> ctx) {
-		if (!lobby().isLocked()) {
-			ctx.getSource().sendFailure(Component.literal("Le lobby est déjà ouvert."));
-			return 0;
-		}
-		List<LobbyMember> connected = ctx.getSource().getServer().getPlayerList().getPlayers().stream()
-				.map(player -> new LobbyMember(player.getUUID(), player.getName().getString(), false, 0)).toList();
-		lobby().reopen(connected);
-		broadcast(ctx, "Le lobby est rouvert.");
+		colored(ctx.getSource(), "« /virus game » pour suivre la partie, « /virus stop » pour l'arrêter.", ChatFormatting.GRAY);
 		return 1;
 	}
 

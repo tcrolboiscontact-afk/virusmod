@@ -3,6 +3,16 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 3 — Session, joueurs et phases
+- Session unique : rôles (tableau fixe), porteur d'anticorps secret, numéros aléatoires, chambres.
+- GameClock en temps réel avec pause ; phases révélation, introduction, nuit, jour, annonces.
+- Nuit : retour en chambre, portes fermées et verrouillées ; jour : déverrouillage.
+- Déconnexion/reconnexion sans réattribution ; arrivées extérieures en spectateur.
+- Bus d'événements interne synchrone et événements de session, phase et joueurs.
+- Commandes `/virus confirm`, `game`, `skip`, `pause`, `resume`, `stop` ; `/virus lobby unlock` remplacé par `stop`.
+- Mode aventure, aucun dégât vanilla, pas de faim, nettoyage en fin de partie.
+- 19 nouveaux tests (102 au total).
+
 ### Phase 2 — Carte et lobby
 - Configuration de carte `config/virus/maps/<id>/` (map, areas, rooms, markers, doors, teleports) : lecture, écriture avec backup, rechargement protégé.
 - Validation de carte (monde, rassemblement, identifiants, références, chambres, spawns, portes contrôlables, terminaux LAB et CLONING_CELL, hauteur, chevauchements).

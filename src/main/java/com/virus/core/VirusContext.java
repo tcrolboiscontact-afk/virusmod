@@ -3,6 +3,8 @@ package com.virus.core;
 import com.virus.bootstrap.PlatformInfo;
 import com.virus.config.ConfigService;
 import com.virus.core.diagnostics.DiagnosticsService;
+import com.virus.core.event.EventBus;
+import com.virus.game.GameEngine;
 import com.virus.lobby.LaunchService;
 import com.virus.lobby.LobbyService;
 import com.virus.map.MapEditor;
@@ -21,7 +23,9 @@ public record VirusContext(
 		MapService map,
 		MapEditor mapEditor,
 		LobbyService lobby,
-		LaunchService launch) {
+		LaunchService launch,
+		EventBus events,
+		GameEngine engine) {
 
 	public void close() {
 		persistence.provider().close();

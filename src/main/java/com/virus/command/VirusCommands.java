@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * Root {@code /virus} command. Players: {@code ready}, {@code lobby}. Hosts (OP level 2; the
+ * Root {@code /virus} command. Players: {@code ready}, {@code lobby}, {@code confirm}. Hosts (OP level 2; the
  * dedicated host permission is still to come): everything else. Output never contains secret game data.
  */
 public final class VirusCommands {
@@ -32,8 +32,15 @@ public final class VirusCommands {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, VirusContext context, MapDebugRenderer debug) {
 		MapCommands map = new MapCommands(context, debug);
 		LobbyCommands lobby = new LobbyCommands(context);
+		GameCommands game = new GameCommands(context);
 		dispatcher.register(Commands.literal("virus")
 				.then(lobby.ready())
+				.then(game.confirm())
+				.then(game.status())
+				.then(game.skip())
+				.then(game.pause())
+				.then(game.resume())
+				.then(game.stop())
 				.then(lobby.lobbyNode())
 				.then(lobby.start())
 				.then(Commands.literal("version").requires(HOST).executes(ctx -> version(ctx, context)))
