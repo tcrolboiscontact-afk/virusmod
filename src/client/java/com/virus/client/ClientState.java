@@ -16,6 +16,7 @@ final class ClientState {
 	static long announcementUntil;
 	static final Deque<TimedLine> notices = new ArrayDeque<>();
 	static List<String> contacts = List.of();
+	static boolean phoneRequested;
 
 	record TimedLine(String text, long until) {
 	}
@@ -46,5 +47,6 @@ final class ClientState {
 		announcement = List.of();
 		notices.clear();
 		contacts = List.of();
+		phoneRequested = false;
 	}
 }

@@ -8,7 +8,8 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": ["com.virus.VirusMod"],
-		"client": ["com.virus.client.VirusModClient"]
+		"client": ["com.virus.client.VirusModClient"],
+		"voicechat": ["com.virus.integration.voice.VirusVoicePlugin"]
 	},
 	"depends": {
 		"fabricloader": ">=0.20.1",

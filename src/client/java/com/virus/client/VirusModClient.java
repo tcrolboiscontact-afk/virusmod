@@ -47,6 +47,13 @@ public final class VirusModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(VirusPayloads.Terminal.TYPE, (payload, context) -> open(new TerminalScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(VirusPayloads.MiniGame.TYPE, (payload, context) -> open(new MiniGameScreen(payload)));
 		ClientPlayNetworking.registerGlobalReceiver(VirusPayloads.Camera.TYPE, (payload, context) -> CameraView.apply(payload));
+		// The server answers phone_open and every phone change; refresh only if the phone is open or requested.
+		ClientPlayNetworking.registerGlobalReceiver(VirusPayloads.Phone.TYPE, (payload, context) -> {
+			if (PhoneScreen.open || ClientState.phoneRequested) {
+				ClientState.phoneRequested = false;
+				open(new PhoneScreen(payload));
+			}
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			CameraView.stop();
 			ClientState.reset();
@@ -59,7 +66,8 @@ public final class VirusModClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (phoneKey.consumeClick()) {
 				if (ClientState.hud.inGame() && !ClientState.hud.spectator()) {
-					open(new PhoneScreen());
+					ClientState.phoneRequested = true;
+					ClientPlayNetworking.send(new VirusPayloads.Intent(VirusPayloads.Intent.PHONE_OPEN, -1));
 				}
 			}
 			// Sneaking leaves the camera view (the server checks it too).

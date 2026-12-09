@@ -94,4 +94,5 @@
 - Touche du téléphone : P, modifiable dans les options.
 
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
-- API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.
+- API Simple Voice Chat et portée asymétrique 16/2 blocs : implémentées en phase 7 (réémission des paquets micro par le serveur) ; rendu à vérifier en partie réelle avec des clients Simple Voice Chat.
+- Version exacte de `voicechat-api` compatible avec Simple Voice Chat 2.6.27+26.2 : compilée en CI, à confirmer en partie.
