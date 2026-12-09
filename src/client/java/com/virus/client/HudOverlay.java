@@ -16,7 +16,7 @@ final class HudOverlay {
 
 	static void extract(GuiGraphicsExtractor graphics, DeltaTracker delta) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (!ClientState.hud.inGame() || minecraft.options.hideGui) {
+		if (!ClientState.hud.inGame()) {
 			return;
 		}
 		Font font = minecraft.font;
