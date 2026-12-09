@@ -65,4 +65,4 @@ Canaux indépendants, contrôle individuel émission/réception, portée asymét
 - Téléphone (touche P) : écran plein avec contacts, appeler, décrocher, refuser, raccrocher, message (200 caractères au plus), conversations et journal d'appels ; l'état de l'appel s'affiche dans le HUD. Toutes les actions sont des intentions revalidées par le serveur.
 - Chat vanilla : bloqué pour les vivants pendant la partie (rappel d'utiliser le téléphone), redirigé vers le canal des spectateurs pour les spectateurs.
 - Portée asymétrique : implémentée côté serveur ; le rendu réel avec Simple Voice Chat reste `TO_VERIFY` en partie (pas de client ni de serveur Minecraft dans l'environnement de développement).
-- Choix provisoires en attente de Tim (QCM phase 7) : chat vanilla bloqué pour les vivants, vocal des spectateurs à portée de proximité, aucune écoute à 2 blocs quand le vocal de proximité est coupé (nuit), messages limités à 200 caractères.
+- Décisions de Tim (2026-12-09, phase 7) : chat vanilla bloqué pour les vivants, vocal des spectateurs à portée de proximité, aucune écoute à 2 blocs quand le vocal de proximité est coupé (nuit), messages limités à 200 caractères.

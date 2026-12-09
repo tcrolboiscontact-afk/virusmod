@@ -36,7 +36,7 @@
 - [ ] Valider le schéma SQLite et les migrations.
 - [ ] Définir les contrats réseau et les stratégies de synchronisation.
 - [x] Canaux vocaux indépendants et portée asymétrique (phase 7) ; à vérifier en partie réelle avec Simple Voice Chat.
-- [ ] Phase 7 : réponses de Tim au QCM (chat vanilla, vocal spectateurs, écoute la nuit, longueur des messages).
+- [x] Phase 7 : décisions de Tim (1A 2A 3A 4A).
 - [ ] Persister messages et appels manqués dans SQLite (phase 8).
 - [ ] Prototyper le rendu des interfaces personnalisées.
 - [ ] Définir les ressources graphiques et sonores.
