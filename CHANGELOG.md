@@ -3,6 +3,14 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 2 — Carte et lobby
+- Configuration de carte `config/virus/maps/<id>/` (map, areas, rooms, markers, doors, teleports) : lecture, écriture avec backup, rechargement protégé.
+- Validation de carte (monde, rassemblement, identifiants, références, chambres, spawns, portes contrôlables, terminaux LAB et CLONING_CELL, hauteur, chevauchements).
+- Commandes `/virus area|room|marker|map` dont debug par particules et téléportation de test.
+- Lobby : entrée automatique, READY informatif, liste, validation pré-lancement, lancement manuel avec verrouillage, spectateurs au-delà de 12, attribution aléatoire des chambres.
+- Options de test `server.development` et clé `server.map`.
+- 41 nouveaux tests (83 au total).
+
 ### Phase 1 — Socle technique
 - Projet Gradle Fabric unique (Minecraft 26.2, Fabric Loader 0.20.1, Fabric API 0.161.1+26.2, Loom 1.19.7, Gradle 9.8.2, Java 25).
 - Bootstrap du mod (entrées commune et client), indépendant de Fabric pour être testable.

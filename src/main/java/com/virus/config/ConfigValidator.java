@@ -34,6 +34,13 @@ public final class ConfigValidator {
 		if (server.language() == null || server.language().isBlank()) {
 			issues.add(ValidationIssue.error(file, "server.language", "langue obligatoire (ex. fr_FR)"));
 		}
+		if (!com.virus.map.MapIds.isValid(server.map())) {
+			issues.add(ValidationIssue.error(file, "server.map", "identifiant de carte invalide : " + com.virus.map.MapIds.RULE));
+		}
+		if (server.development().anyEnabled()) {
+			issues.add(ValidationIssue.warning(file, "server.development",
+					"options de test activées : réservées au développement, à désactiver pour une vraie partie"));
+		}
 	}
 
 	private static void validateGameplay(VirusConfig.GameplayConfig gameplay, List<ValidationIssue> issues) {

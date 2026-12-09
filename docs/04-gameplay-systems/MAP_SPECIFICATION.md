@@ -62,3 +62,52 @@ Warnings : chevauchements, marqueurs inutilisés, pièces sans zone, marqueurs o
 
 ## 11. Architecture indicative
 `MapManager`, `WorldResolver`, `AreaManager`, `RoomManager`, `MarkerManager`, `DoorManager`, `TeleportManager`, `BedroomAssignmentManager`, `MapValidationService`, `MapDebugRenderer`, `MapConfigurationRepository`.
+
+## 12. Implémentation (phase 2, 2026-12-09)
+La carte active est désignée par `server.map` dans `server.yml` (défaut : `mansion`). Au premier démarrage, un dossier de carte vide est créé.
+
+### Formats YAML
+Identifiants : 1 à 32 caractères `a-z`, `0-9`, `_`, uniques sur toute la carte. Positions de blocs `{x, y, z}` entières ; emplacements `{x, y, z, yaw, pitch}`.
+
+```yaml
+# map.yml
+map:
+  id: mansion
+  name: "Manoir"
+  world: "minecraft:overworld"
+  gathering_point: {x: 0.5, y: 64, z: 0.5, yaw: 0, pitch: 0}
+# areas.yml
+areas:
+  - {id: first_floor, name: "Étage", min: {x: 0, y: 70, z: 0}, max: {x: 60, y: 80, z: 40}}
+# rooms.yml (une chambre = bedroom: true, spawn obligatoire)
+rooms:
+  - id: bedroom_1
+    name: "Chambre 1"
+    area: first_floor
+    bedroom: true
+    min: {x: 0, y: 70, z: 0}
+    max: {x: 6, y: 74, z: 6}
+    spawn: {x: 3.5, y: 70, z: 3.5, yaw: 180, pitch: 0}
+# markers.yml (TERMINAL, CAMERA, OBJECT, SPAWN)
+markers:
+  - {id: lab_pc, type: TERMINAL, terminal_type: LAB, room: lab, location: {x: 10.5, y: 64, z: 3.5, yaw: 0, pitch: 0}}
+# doors.yml (marqueurs DOOR : bloc de porte, trappe ou portillon vanilla)
+doors:
+  - {id: bedroom_1_door, room: bedroom_1, position: {x: 3, y: 70, z: 6}}
+# teleports.yml (marqueurs TELEPORT : destinations nommées)
+teleports:
+  - {id: hall, destination: {x: 20.5, y: 64, z: 10.5, yaw: 90, pitch: 0}}
+```
+
+### Commandes (OP)
+- `/virus area create <id> <de> <à>`
+- `/virus room create <id> <de> <à> [bedroom]` ; `/virus room edit <id> spawn | bedroom <true|false> | area <zone|none> | bounds <de> <à> | name <texte>`
+- `/virus marker create <type> <id> [<sous-type>] [--target]` ; `remove`, `list [type]`, `info`, `edit <id> move [--target] | room <pièce|none>`. Un marqueur est rattaché automatiquement à la plus petite pièce qui le contient.
+- `/virus map validate | save | reload [confirm] | setgathering | tp <id> | debug <rooms|markers|teleports|doors|all|off>`. `tp` (test) accepte une téléportation, une pièce (son spawn) ou `gathering`.
+- Sauvegarde : backup du précédent état dans `maps/<id>/backups/<horodatage>/` (20 derniers conservés).
+
+### Interprétations techniques
+- « Porte de chambre contrôlable » : porte, trappe ou portillon vanilla. Portes de mods, redstone et blocs décoratifs : adaptateurs plus tard.
+- « Téléportation indispensable » : aucune téléportation nommée n'est exigée en V1 ; seuls le point de rassemblement et le spawn de chaque chambre sont obligatoires (décision du 2026-12-09).
+- « Marqueurs inutilisés » : une porte rattachée à aucune pièce.
+- Moins de 8 chambres : erreur ; 8 à 11 : avertissement (parties limitées) ; au lancement, erreur si chambres < joueurs.

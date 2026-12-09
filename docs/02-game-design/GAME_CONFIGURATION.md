@@ -35,6 +35,10 @@ server:
   min_players: 8
   max_players: 12
   language: fr_FR
+  map: mansion # dossier config/virus/maps/<map>/
+  development: # options de test réservées au développement
+    allow_launch_without_voice_chat: false
+    allow_launch_below_min_players: false
 ```
 
 ## 4. Exemple gameplay.yml
