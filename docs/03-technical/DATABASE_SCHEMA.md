@@ -130,3 +130,17 @@ Les repositories mémoire implémentent les mêmes contrats fonctionnels. Les do
 - Protection du fichier SQLite : aucune en V1 ; limite documentée (un administrateur du serveur peut lire le fichier).
 - Snapshots : décidé le 2026-12-09, écriture transactionnelle immédiate des changements critiques et snapshot de l'horloge toutes les 30 secondes ; horloge gelée pendant un arrêt.
 - Politique de nettoyage des données après fin de session.
+
+## 8. Implémentation (phase 8)
+- Fournisseur `SQLitePersistenceProvider` (pilote `sqlite-jdbc` 3.55.0.0 embarqué), fichier `persistence.sqlite.file` résolu depuis le dossier du serveur (`virus/virus.db` par défaut). Journal WAL, `synchronous=FULL`.
+- Migrations versionnées dans `schema_version` (version 1) ; une base créée par une version plus récente du mod est refusée (repli en mode mémoire avec avertissement).
+- Tables de la version 1 :
+  - `game_session` : `session_id`, `status`, `phase`, `day_number`, `world_id`, `state_version`, `state_snapshot`, `created_at`, `updated_at`. Une seule ligne (une partie par serveur), remplacée dans une transaction.
+  - `key_value` : stockage texte des repositories génériques (`repository`, `item_key`, `item_value`).
+- `state_snapshot` contient l'état complet nécessaire à la reprise, en YAML : joueurs (rôle, numéro, chambre, vie, porteur), infections et propagations déjà résolues, votes, balles et seringues utilisées, éliminations, état du laboratoire et du vaccin, historique du journaliste, messages, journaux d'appels et messages en attente de livraison, horloge (durée et temps écoulé de la phase, pause). Choix provisoire (QCM phase 8) à la place des tables détaillées du §3 : une seule écriture atomique, aucune incohérence possible entre tables.
+- Données non sauvegardées : appels en cours, actions chronométrées en cours (annulées à la reprise, tentative conservée, comme pour une pause), flux vocaux. Le contenu des messages n'apparaît jamais dans les logs (`SavedGame.toString()` masque l'état).
+- Écriture : tout changement d'état critique (action, transition de phase, élimination, message…) est écrit dès le tick serveur suivant ; l'horloge seule est écrite toutes les `snapshot_interval_seconds` (30 s). Une erreur d'écriture est journalisée une fois et n'arrête pas la partie.
+- Fin de partie (victoire, `/virus stop`) : la sauvegarde est supprimée.
+- Arrêt propre du serveur avec SQLite : la partie est écrite puis conservée pour la reprise ; en mode mémoire, l'arrêt termine la partie.
+- Reprise (`GameSaves`) : au démarrage, une sauvegarde valide met le serveur en attente (`PENDING`, lancements bloqués) ; un hôte choisit `/virus recovery resume` (RESUME_GAME) ou `/virus recovery restart` (RESTART_GAME : sauvegarde abandonnée, lobby ouvert). Sans hôte connecté 60 s après le démarrage, reprise automatique. Une sauvegarde illisible, incohérente ou d'une autre version met le serveur en `RECOVERY` : lancements bloqués jusqu'à `/virus recovery restart`.
+- À la reprise, tous les joueurs sont déconnectés puis retrouvent leur place en se reconnectant (règles habituelles de reconnexion) ; le lobby est reverrouillé avec les joueurs sauvegardés.

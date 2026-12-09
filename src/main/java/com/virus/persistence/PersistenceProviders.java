@@ -3,6 +3,8 @@ package com.virus.persistence;
 import com.virus.config.PersistenceProviderType;
 import com.virus.config.VirusConfig;
 import com.virus.core.VirusLog;
+import com.virus.persistence.sqlite.SqlitePersistenceProvider;
+import java.nio.file.Path;
 import org.slf4j.Logger;
 
 /** Creates the persistence provider matching the configuration. */
@@ -19,14 +21,24 @@ public final class PersistenceProviders {
 		}
 	}
 
-	public static Selection create(VirusConfig.PersistenceConfig config) {
+	/**
+	 * @param baseDirectory directory against which a relative SQLite file is resolved (the server directory)
+	 */
+	public static Selection create(VirusConfig.PersistenceConfig config, Path baseDirectory) {
 		PersistenceProviderType requested = config.provider();
 		if (requested == PersistenceProviderType.SQLITE) {
-			// SQLitePersistenceProvider is delivered in roadmap phase 8.
-			String notice = "Fournisseur SQLITE pas encore disponible (phase 8) : mode mémoire utilisé, "
-					+ "aucune reprise après arrêt ou crash.";
-			LOGGER.warn("SQLite provider not implemented yet (roadmap phase 8): using in-memory provider");
-			return new Selection(new MemoryPersistenceProvider(), requested, notice);
+			Path file = baseDirectory.resolve(config.sqlite().file()).normalize();
+			try {
+				SqlitePersistenceProvider provider = SqlitePersistenceProvider.open(file);
+				LOGGER.info("SQLite persistence: {}", file);
+				return new Selection(provider, requested, null);
+			} catch (RuntimeException | LinkageError exception) {
+				// Missing driver, unreadable file or newer schema: the server still starts, without recovery.
+				LOGGER.error("SQLite persistence unavailable ({}): using in-memory provider", file, exception);
+				String notice = "SQLite indisponible (" + exception.getMessage() + ") : mode mémoire utilisé, "
+						+ "aucune reprise après arrêt ou crash.";
+				return new Selection(new MemoryPersistenceProvider(), requested, notice);
+			}
 		}
 		String notice = config.memory().warnHostOnStart()
 				? "Mode mémoire : les données de partie seront perdues en cas d'arrêt ou de crash du serveur."

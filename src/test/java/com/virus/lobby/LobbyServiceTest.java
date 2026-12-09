@@ -50,6 +50,18 @@ class LobbyServiceTest {
 	}
 
 	@Test
+	void recoveryLocksTheLobbyWithTheSavedPlayers() {
+		UUID newcomer = UUID.randomUUID();
+		lobby.onPlayerConnected(newcomer, "Zoe");
+		UUID a = UUID.randomUUID();
+		lobby.lockForRecovery(new LaunchPlan(List.of(new LobbyMember(a, "Alice", false, 1)), List.of(), Map.of(a, "bedroom_0")));
+		assertTrue(lobby.isLocked());
+		assertEquals(List.of("Alice"), lobby.members().stream().map(LobbyMember::name).toList());
+		assertEquals(LobbyService.JoinOutcome.ALREADY_IN_GAME, lobby.onPlayerConnected(a, "Alice"));
+		assertEquals(LobbyService.JoinOutcome.LATE_ARRIVAL, lobby.onPlayerConnected(newcomer, "Zoe"));
+	}
+
+	@Test
 	void reopenStartsAFreshLobby() {
 		UUID a = UUID.randomUUID();
 		lobby.onPlayerConnected(a, "Alice");

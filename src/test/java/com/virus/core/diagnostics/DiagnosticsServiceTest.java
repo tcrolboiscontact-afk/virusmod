@@ -25,7 +25,7 @@ class DiagnosticsServiceTest {
 		store.installMissingDefaults();
 		ConfigService config = new ConfigService(store, new ConfigParser(), () -> false);
 		config.loadInitial();
-		PersistenceProviders.Selection selection = PersistenceProviders.create(config.current().persistence());
+		PersistenceProviders.Selection selection = PersistenceProviders.create(config.current().persistence(), directory);
 		return new DiagnosticsService(platform, config, () -> selection);
 	}
 

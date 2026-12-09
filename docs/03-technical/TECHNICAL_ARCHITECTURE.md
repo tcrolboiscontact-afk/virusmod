@@ -91,6 +91,7 @@ Tests automatisés des mécaniques importantes, tests d'intégration Fabric, tes
 - `config/` : `ConfigFileStore` (fichiers), `ConfigParser` (YAML typé), `ConfigValidator` (bornes et valeurs fixes, `ConfigLimits`), `ConfigService` (chargement et rechargement).
 - `core/` : `VirusLog`, `VirusContext`, `diagnostics/DiagnosticsService`.
 - `persistence/` : `PersistenceProvider`, `MemoryPersistenceProvider`, `repository/Repository` (contrat commun testé par `RepositoryContractTest`).
+- `persistence/sqlite/` : `SqliteDatabase` (connexion, migrations, transactions), `SqlitePersistenceProvider`, `SqliteGameStore`, `SqliteRepository` ; `persistence/game/` : `GameStore`, `SavedGame`, `GameStateCodec`, `GameSaves` (sauvegardes et reprise). L'état exporté par `GameEngine.exportState()` est fait de valeurs simples (`game/state/State`), le moteur ignore le stockage.
 - `integration/fabric/` : adaptateurs Fabric ; `command/` : commandes `/virus`.
 - Les commandes sont réservées aux OP (niveau 2) ; la permission dédiée d'hôte reste à ajouter.
 

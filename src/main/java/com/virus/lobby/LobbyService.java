@@ -105,6 +105,14 @@ public final class LobbyService {
 		LOGGER.info("Lobby locked: {} participant(s), {} spectator(s)", launchPlan.participants().size(), launchPlan.spectators().size());
 	}
 
+	/** A saved game was resumed after a restart (phase 8): the lobby is locked with the saved players. */
+	public void lockForRecovery(LaunchPlan launchPlan) {
+		members.clear();
+		lateArrivals.clear();
+		launchPlan.participants().forEach(member -> members.put(member.id(), member));
+		lock(launchPlan);
+	}
+
 	/** Returns to an open lobby with every currently connected player, READY cleared. */
 	public void reopen(Collection<LobbyMember> connectedPlayers) {
 		state = LobbyState.OPEN;

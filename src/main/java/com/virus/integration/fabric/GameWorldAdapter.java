@@ -57,6 +57,7 @@ public final class GameWorldAdapter {
 	public GameWorldAdapter(VirusContext context) {
 		this.context = context;
 		context.events().subscribe(GameStartedEvent.class, event -> onGameStarted());
+		context.events().subscribe(GameRestoredEvent.class, event -> onGameRestored());
 		context.events().subscribe(GamePhaseChangedEvent.class, this::onPhaseChanged);
 		context.events().subscribe(NightStartedEvent.class, event -> onNightStarted());
 		context.events().subscribe(NightEndedEvent.class, event -> broadcast("Les portes des chambres sont déverrouillées.", ChatFormatting.GRAY));
@@ -132,6 +133,27 @@ public final class GameWorldAdapter {
 			});
 		}
 		broadcast(RevealMessages.numbers(session), ChatFormatting.AQUA);
+	}
+
+	/** A saved game resumed (GAME_FLOW §11): lobby locked again, online players get their place back. */
+	private void onGameRestored() {
+		GameSession session = engine().session().orElseThrow();
+		java.util.Map<UUID, String> bedrooms = new java.util.HashMap<>();
+		List<LobbyMember> participants = new java.util.ArrayList<>();
+		for (SessionPlayer player : session.circle()) {
+			participants.add(new LobbyMember(player.id(), player.name(), false, player.number()));
+			if (player.bedroomId() != null) {
+				bedrooms.put(player.id(), player.bedroomId());
+			}
+		}
+		List<LobbyMember> spectators = session.spectators().stream().map(id -> new LobbyMember(id, "", false, 0)).toList();
+		context.lobby().lockForRecovery(new com.virus.lobby.LaunchPlan(participants, spectators, bedrooms));
+		broadcastAll("Reprise de la partie sauvegardée (" + session.phase() + ", jour " + session.day() + ").");
+		if (server != null) {
+			for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
+				onJoin(player, engine().onPlayerConnected(player.getUUID()));
+			}
+		}
 	}
 
 	private void sendReveal(GameSession session, SessionPlayer player, ServerPlayer serverPlayer) {

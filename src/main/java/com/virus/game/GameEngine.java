@@ -15,7 +15,9 @@ import com.virus.game.rules.Winner;
 import com.virus.lobby.LaunchPlan;
 import com.virus.lobby.LobbyMember;
 import java.util.ArrayList;
+import com.virus.game.state.State;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
@@ -115,6 +117,72 @@ public final class GameEngine {
 		clock.startPhase(settings.durationOf(GamePhase.REVEAL));
 		events.post(new GameStartedEvent(session.id()));
 		events.post(new GamePhaseChangedEvent(session.id(), null, GamePhase.REVEAL, 0));
+		return session;
+	}
+
+	// ----------------------------------------------------------------- saved state (phase 8)
+
+	/** Version of {@link #exportState()}; a save with another version is not restored. */
+	public static final int STATE_VERSION = 1;
+
+	/**
+	 * Everything needed to resume the running game (DATABASE_SCHEMA §5), as plain values. The clock
+	 * is in its own section so callers can tell critical changes from the passing of time.
+	 */
+	public Map<String, Object> exportState() {
+		if (session == null) {
+			throw new IllegalStateException("No game running");
+		}
+		clock.advance();
+		Map<String, Object> state = State.map();
+		state.put("version", STATE_VERSION);
+		state.put("session", session.exportState());
+		state.put("rules", rules.exportState());
+		state.put("roles", roleActions.exportState());
+		state.put("phone", phone.exportState());
+		state.put("pause_requested", pauseRequested);
+		Map<String, Object> clockState = State.map();
+		clockState.put("duration", clock.durationMillis());
+		clockState.put("elapsed", clock.elapsedMillis());
+		clockState.put("paused", clock.paused());
+		state.put("clock", clockState);
+		return state;
+	}
+
+	/**
+	 * Resumes a saved game (GAME_FLOW §11): the phase goes on with the time left at the last save.
+	 * Calls in progress and timed actions are not restored. Nothing is changed if the save is invalid.
+	 *
+	 * @throws IllegalArgumentException when the save is incompatible or corrupt
+	 */
+	public GameSession restore(Map<String, Object> state) {
+		if (session != null) {
+			throw new IllegalStateException("A game is already running");
+		}
+		if (State.integer(state, "version") != STATE_VERSION) {
+			throw new IllegalArgumentException("Unsupported saved game version " + state.get("version"));
+		}
+		GameSession restored = GameSession.restore(State.section(state, "session"));
+		RulesEngine restoredRules = new RulesEngine(restored, random, reinfection);
+		restoredRules.restoreState(State.section(state, "rules"));
+		RoleActions restoredRoles = new RoleActions(restored, restoredRules, world, random);
+		restoredRoles.restoreState(State.section(state, "roles"));
+		PhoneService restoredPhone = new PhoneService(restored, clock::paused);
+		restoredPhone.restoreState(State.section(state, "phone"));
+		Map<String, Object> clockState = State.section(state, "clock");
+		long duration = State.longValue(clockState, "duration");
+		long elapsed = State.longValue(clockState, "elapsed");
+		boolean wasPaused = State.bool(clockState, "paused");
+		boolean deferredPause = State.bool(state, "pause_requested");
+
+		session = restored;
+		rules = restoredRules;
+		roleActions = restoredRoles;
+		phone = restoredPhone;
+		pauseRequested = deferredPause;
+		clock.restore(duration, elapsed, wasPaused);
+		LOGGER.info("Game {} restored: {} {}", session.id(), session.phase(), session.day());
+		events.post(new GameRestoredEvent(session.id()));
 		return session;
 	}
 

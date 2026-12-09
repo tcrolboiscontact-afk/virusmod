@@ -33,11 +33,12 @@
 - [x] Caméras et moniteurs (phase 6).
 - [x] Phase 6 : décisions de Tim (1A, téléphone tout le temps sauf pause, 3A 4A 5A 6A).
 - [ ] Ressources graphiques des objets de rôle (objets vanilla renommés pour l'instant).
-- [ ] Valider le schéma SQLite et les migrations.
+- [x] Schéma SQLite et migrations (phase 8, version 1).
+- [ ] Phase 8 : réponses de Tim au QCM (forme du schéma, RESTART_GAME, hôte connecté, arrêt propre, pause à la reprise).
 - [ ] Définir les contrats réseau et les stratégies de synchronisation.
 - [x] Canaux vocaux indépendants et portée asymétrique (phase 7) ; à vérifier en partie réelle avec Simple Voice Chat.
 - [x] Phase 7 : décisions de Tim (1A 2A 3A 4A).
-- [ ] Persister messages et appels manqués dans SQLite (phase 8).
+- [x] Persister messages et appels manqués dans SQLite (phase 8).
 - [ ] Prototyper le rendu des interfaces personnalisées.
 - [ ] Définir les ressources graphiques et sonores.
 - [x] Créer la validation de configuration YAML (fichiers serveur, gameplay, lobby, communication, persistance).

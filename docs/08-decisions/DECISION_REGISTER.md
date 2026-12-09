@@ -102,3 +102,4 @@
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : implémentées en phase 7 (réémission des paquets micro par le serveur) ; rendu à vérifier en partie réelle avec des clients Simple Voice Chat.
 - Version exacte de `voicechat-api` compatible avec Simple Voice Chat 2.6.27+26.2 : compilée en CI, à confirmer en partie.
+- Reprise après crash avec SQLite : implémentée en phase 8 et testée hors Minecraft ; à vérifier en partie réelle (arrêt brutal du serveur dédié pendant une journée).

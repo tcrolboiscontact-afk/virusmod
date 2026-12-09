@@ -6,9 +6,15 @@ import com.virus.config.PersistenceProviderType;
 import com.virus.config.VirusConfig;
 import com.virus.persistence.repository.Repository;
 import com.virus.persistence.repository.RepositoryKey;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class PersistenceTest {
+	@TempDir
+	Path directory;
+
 	private static final RepositoryKey<String, String> NAMES = new RepositoryKey<>("names", String.class, String.class);
 
 	@Test
@@ -40,9 +46,23 @@ class PersistenceTest {
 	}
 
 	@Test
-	void sqliteFallsBackToMemoryUntilPhase8WithANotice() {
-		PersistenceProviders.Selection selection = PersistenceProviders.create(VirusConfig.defaults().persistence());
-		assertEquals(PersistenceProviderType.SQLITE, selection.requested());
+	void sqliteIsDurableAndCreatedInTheServerDirectory() {
+		PersistenceProviders.Selection selection = PersistenceProviders.create(VirusConfig.defaults().persistence(), directory);
+		try (PersistenceProvider provider = selection.provider()) {
+			assertEquals(PersistenceProviderType.SQLITE, provider.type());
+			assertTrue(provider.isDurable());
+			assertFalse(selection.isFallback());
+			assertNull(selection.notice());
+			assertTrue(Files.isRegularFile(directory.resolve("virus").resolve("virus.db")));
+		}
+	}
+
+	@Test
+	void unusableSqliteFileFallsBackToMemoryWithANotice() throws Exception {
+		Files.writeString(directory.resolve("blocker"), "not a directory");
+		VirusConfig.PersistenceConfig config = new VirusConfig.PersistenceConfig(PersistenceProviderType.SQLITE,
+				new VirusConfig.SqliteConfig("blocker/virus.db", 30), new VirusConfig.MemoryConfig(true));
+		PersistenceProviders.Selection selection = PersistenceProviders.create(config, directory);
 		assertEquals(PersistenceProviderType.MEMORY, selection.provider().type());
 		assertTrue(selection.isFallback());
 		assertNotNull(selection.notice());
@@ -54,8 +74,8 @@ class PersistenceTest {
 				new VirusConfig.SqliteConfig("virus/virus.db", 30), new VirusConfig.MemoryConfig(true));
 		VirusConfig.PersistenceConfig silent = new VirusConfig.PersistenceConfig(PersistenceProviderType.MEMORY,
 				new VirusConfig.SqliteConfig("virus/virus.db", 30), new VirusConfig.MemoryConfig(false));
-		assertNotNull(PersistenceProviders.create(warn).notice());
-		assertNull(PersistenceProviders.create(silent).notice());
-		assertFalse(PersistenceProviders.create(warn).isFallback());
+		assertNotNull(PersistenceProviders.create(warn, directory).notice());
+		assertNull(PersistenceProviders.create(silent, directory).notice());
+		assertFalse(PersistenceProviders.create(warn, directory).isFallback());
 	}
 }
