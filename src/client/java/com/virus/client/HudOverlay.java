@@ -25,7 +25,8 @@ final class HudOverlay {
 
 		var hud = ClientState.hud;
 		String status = hud.phase() + (hud.time().isEmpty() ? "" : "  ·  " + hud.time())
-				+ (hud.paused() ? "  ·  PAUSE" : "") + (hud.spectator() ? "  ·  Spectateur" : "");
+				+ (hud.paused() ? "  ·  PAUSE" : "") + (hud.spectator() ? "  ·  Spectateur" : "")
+				+ (hud.call().isEmpty() ? "" : "  ·  " + hud.call());
 		int textWidth = font.width(status);
 		int x = (width - textWidth) / 2;
 		graphics.fill(x - 6, 2, x + textWidth + 6, 16, 0x80000000);

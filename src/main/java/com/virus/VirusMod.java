@@ -8,6 +8,7 @@ import com.virus.integration.fabric.GameWorldAdapter;
 import com.virus.integration.fabric.MapDebugRenderer;
 import com.virus.integration.fabric.RoleItems;
 import com.virus.integration.fabric.UiBridge;
+import com.virus.integration.fabric.VoiceBridge;
 import com.virus.integration.fabric.network.VirusPayloads;
 import com.virus.lobby.LobbyService;
 import net.fabricmc.api.ModInitializer;
@@ -18,6 +19,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
@@ -39,7 +41,7 @@ public final class VirusMod implements ModInitializer {
 		GameWorldAdapter world = new GameWorldAdapter(context);
 		UiBridge ui = new UiBridge(context, world);
 		RoleItems items = new RoleItems(context, world);
-		world.bind(ui, items);
+		world.bind(ui, items, new VoiceBridge(context, world));
 		VirusPayloads.register();
 		ui.registerReceivers();
 
@@ -91,6 +93,8 @@ public final class VirusMod implements ModInitializer {
 		UseItemCallback.EVENT.register((player, level, hand) -> items.onUseItem(player, player.getItemInHand(hand)));
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
 				hand == InteractionHand.MAIN_HAND ? items.onUseEntity(player, player.getItemInHand(hand), entity) : InteractionResult.PASS);
+		// VOICE_AND_COMMUNICATION §7: no public chat during a game, spectators have their own channel.
+		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> ui.allowChat(sender, message.decoratedContent()));
 		// GAME_RULES §6: no vanilla damage during a game.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer player && world.isProtected(player.getUUID())));

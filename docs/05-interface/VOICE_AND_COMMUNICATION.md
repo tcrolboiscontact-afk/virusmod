@@ -55,3 +55,14 @@ SQLite : messages, historiques, notifications, appels manqués et métadonnées 
 
 ## 10. Vérifications techniques
 Canaux indépendants, contrôle individuel émission/réception, portée asymétrique, atténuation, reconnexion, compatibilité des trois modes d'hébergement.
+
+## 11. Implémentation (phase 7)
+- Cœur indépendant de Minecraft et de Simple Voice Chat (`com.virus.comms`) :
+  - `PhoneService` : appels à deux, sonnerie sans limite, « Personne occupée » avec notification de l'appelant au destinataire, refus, raccrocher, appels manqués, interruption à la pause, à l'élimination et à la déconnexion, messagerie avec livraison différée à la reconnexion, journal d'appels. Aucun contenu dans les logs.
+  - `VoiceRouter` : qui entend qui. Vivants : proximité 16 blocs (configurable) dans les phases où elle est activée ; pendant un appel, les deux participants s'entendent sans limite et les autres n'entendent un participant qu'à 2 blocs. Spectateurs : seulement entre eux.
+  - `ChatPolicy` : canal texte des spectateurs (morts et spectateurs uniquement).
+- Simple Voice Chat (`integration/voice/VirusVoicePlugin`, dépendance `voicechat-api` en `compileOnly`) : pendant une partie, chaque paquet micro d'un membre est annulé puis réémis par le mod vers les seuls auditeurs autorisés (son d'entité atténué à la portée voulue, ou son statique sans distance pour le correspondant). Les groupes Simple Voice Chat sont refusés pendant une partie. Le routage lit un instantané immuable construit à chaque tick serveur (`VoiceBridge`), le thread vocal ne touche jamais au moteur.
+- Téléphone (touche P) : écran plein avec contacts, appeler, décrocher, refuser, raccrocher, message (200 caractères au plus), conversations et journal d'appels ; l'état de l'appel s'affiche dans le HUD. Toutes les actions sont des intentions revalidées par le serveur.
+- Chat vanilla : bloqué pour les vivants pendant la partie (rappel d'utiliser le téléphone), redirigé vers le canal des spectateurs pour les spectateurs.
+- Portée asymétrique : implémentée côté serveur ; le rendu réel avec Simple Voice Chat reste `TO_VERIFY` en partie (pas de client ni de serveur Minecraft dans l'environnement de développement).
+- Décisions de Tim (2026-12-09, phase 7) : chat vanilla bloqué pour les vivants, vocal des spectateurs à portée de proximité, aucune écoute à 2 blocs quand le vocal de proximité est coupé (nuit), messages limités à 200 caractères.

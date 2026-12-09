@@ -35,7 +35,9 @@
 - [ ] Ressources graphiques des objets de rôle (objets vanilla renommés pour l'instant).
 - [ ] Valider le schéma SQLite et les migrations.
 - [ ] Définir les contrats réseau et les stratégies de synchronisation.
-- [ ] Prototyper les canaux vocaux indépendants et la portée asymétrique.
+- [x] Canaux vocaux indépendants et portée asymétrique (phase 7) ; à vérifier en partie réelle avec Simple Voice Chat.
+- [x] Phase 7 : décisions de Tim (1A 2A 3A 4A).
+- [ ] Persister messages et appels manqués dans SQLite (phase 8).
 - [ ] Prototyper le rendu des interfaces personnalisées.
 - [ ] Définir les ressources graphiques et sonores.
 - [x] Créer la validation de configuration YAML (fichiers serveur, gameplay, lobby, communication, persistance).

@@ -51,6 +51,7 @@ public final class GameWorldAdapter {
 	private MinecraftServer server;
 	private UiBridge ui;
 	private RoleItems items;
+	private VoiceBridge voice;
 	private int ticks;
 
 	public GameWorldAdapter(VirusContext context) {
@@ -70,9 +71,10 @@ public final class GameWorldAdapter {
 	}
 
 	/** Wires the interface bridge and the role items (created after this adapter). */
-	public void bind(UiBridge bridge, RoleItems roleItems) {
+	public void bind(UiBridge bridge, RoleItems roleItems, VoiceBridge voiceBridge) {
 		this.ui = bridge;
 		this.items = roleItems;
+		this.voice = voiceBridge;
 	}
 
 	public void attach(MinecraftServer minecraftServer) {
@@ -283,6 +285,9 @@ public final class GameWorldAdapter {
 	// ----- per tick -----
 
 	public void tick() {
+		if (voice != null) {
+			voice.tick();
+		}
 		if (server == null || !engine().isRunning()) {
 			return;
 		}

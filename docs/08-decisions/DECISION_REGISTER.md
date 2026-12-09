@@ -93,5 +93,12 @@
 - Le Justicier qui se suicide laisse aussi un corps.
 - Touche du téléphone : P, modifiable dans les options.
 
+## Décisions du 2026-12-09 (phase 7, Tim)
+- Chat texte de Minecraft : bloqué pour les joueurs vivants pendant la partie (téléphone seulement) ; les spectateurs ont leur propre canal texte.
+- Vocal des spectateurs : entre spectateurs uniquement, à portée de proximité (16 blocs par défaut).
+- Quand le vocal de proximité est coupé (nuit), personne n'entend un joueur en appel, même à moins de 2 blocs.
+- Longueur maximale d'un message de téléphone : 200 caractères.
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
-- API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.
+- API Simple Voice Chat et portée asymétrique 16/2 blocs : implémentées en phase 7 (réémission des paquets micro par le serveur) ; rendu à vérifier en partie réelle avec des clients Simple Voice Chat.
+- Version exacte de `voicechat-api` compatible avec Simple Voice Chat 2.6.27+26.2 : compilée en CI, à confirmer en partie.

@@ -3,6 +3,13 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 7 — Communications
+- Plugin Simple Voice Chat : vocal de proximité des vivants selon la phase, appels individuels sans limite de distance, portée asymétrique (2 blocs autour d'un participant), canal vocal des spectateurs, groupes refusés pendant la partie.
+- Téléphone complet : contacts, appels (occupé, refus, appels manqués, raccrocher), messagerie avec livraison différée, journal d'appels, état de l'appel dans le HUD.
+- Appels interrompus à la pause, à l'élimination et à la déconnexion.
+- Canal texte des spectateurs ; chat vanilla bloqué pour les vivants pendant la partie.
+- 13 nouveaux tests (163 au total).
+
 ### Phase 6 — Interfaces
 - Contrat réseau client/serveur typé et borné ; intentions client revalidées par le serveur.
 - HUD minimal (phase, heure virtuelle, progression), annonces, notifications privées.

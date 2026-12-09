@@ -3,6 +3,7 @@ package com.virus.game;
 import com.virus.core.VirusLog;
 import com.virus.core.event.EventBus;
 import com.virus.game.GameEvents.*;
+import com.virus.comms.PhoneService;
 import com.virus.game.roles.Notice;
 import com.virus.game.roles.RoleActions;
 import com.virus.game.roles.RoleWorld;
@@ -42,6 +43,7 @@ public final class GameEngine {
 	private GameSession session;
 	private RulesEngine rules;
 	private RoleActions roleActions;
+	private PhoneService phone;
 	private boolean pauseRequested;
 
 	public GameEngine(EventBus events, TimeSource time, RoleAssignmentService roles, Random random,
@@ -57,6 +59,11 @@ public final class GameEngine {
 	/** Proximity checks for the role mechanics; {@link RoleWorld#NOWHERE} until set. */
 	public void setRoleWorld(RoleWorld newWorld) {
 		this.world = java.util.Objects.requireNonNull(newWorld);
+	}
+
+	/** Phone of the running game (calls and messages). */
+	public Optional<PhoneService> phone() {
+		return Optional.ofNullable(session == null ? null : phone);
 	}
 
 	/** Role mechanics of the running game. */
@@ -98,6 +105,7 @@ public final class GameEngine {
 		session = new GameSession(UUID.randomUUID(), settings, players, plan.spectators().stream().map(LobbyMember::id).toList());
 		rules = new RulesEngine(session, random, reinfection);
 		roleActions = new RoleActions(session, rules, world, random);
+		phone = new PhoneService(session, clock::paused);
 		pauseRequested = false;
 		if (clock.paused()) {
 			clock.resume();
@@ -236,6 +244,7 @@ public final class GameEngine {
 	private boolean apply(RulesEngine.Outcome outcome) {
 		for (RulesEngine.Elimination elimination : outcome.eliminations()) {
 			roleActions.onEliminated(elimination.playerId());
+			notify(phone.drop(elimination.playerId(), "élimination"));
 			events.post(new PlayerEliminatedEvent(session.id(), elimination.playerId(), elimination.cause()));
 		}
 		if (outcome.victory().isEmpty()) {
@@ -309,6 +318,37 @@ public final class GameEngine {
 			apply(outcome.outcome());
 		}
 		return outcome.result();
+	}
+
+	// ----------------------------------------------------------------- phone (phase 7)
+
+	public ActionResult call(UUID playerId, int number) {
+		return phoneAction(() -> phone.call(playerId, number));
+	}
+
+	public ActionResult acceptCall(UUID playerId) {
+		return phoneAction(() -> phone.accept(playerId));
+	}
+
+	public ActionResult declineCall(UUID playerId) {
+		return phoneAction(() -> phone.decline(playerId));
+	}
+
+	public ActionResult hangUp(UUID playerId) {
+		return phoneAction(() -> phone.hangUp(playerId));
+	}
+
+	public ActionResult sendMessage(UUID playerId, int number, String text) {
+		return phoneAction(() -> phone.send(playerId, number, text));
+	}
+
+	private ActionResult phoneAction(java.util.function.Supplier<PhoneService.Result> action) {
+		if (session == null) {
+			return ActionResult.refused("Aucune partie en cours.");
+		}
+		PhoneService.Result result = action.get();
+		notify(result.notices());
+		return result.result();
 	}
 
 	// ----------------------------------------------------------------- role mechanics (phase 5)
@@ -422,6 +462,7 @@ public final class GameEngine {
 			return PauseOutcome.DEFERRED;
 		}
 		notify(roleActions.cancelAll("pause"));
+		notify(phone.dropAll("pause"));
 		clock.pause();
 		events.post(new GamePausedEvent(session.id()));
 		return PauseOutcome.PAUSED;
@@ -457,6 +498,7 @@ public final class GameEngine {
 		session = null;
 		rules = null;
 		roleActions = null;
+		phone = null;
 		pauseRequested = false;
 		if (clock.paused()) {
 			clock.resume();
@@ -484,6 +526,8 @@ public final class GameEngine {
 		if (wasDisconnected) {
 			events.post(new PlayerReconnectedEvent(session.id(), playerId));
 		}
+		// VOICE_AND_COMMUNICATION §6: messages received while offline are delivered now.
+		notify(phone.deliverPending(playerId));
 		return player.get().alive() ? ConnectionOutcome.PLAYER : ConnectionOutcome.SPECTATOR;
 	}
 
@@ -494,6 +538,7 @@ public final class GameEngine {
 		}
 		session.player(playerId).ifPresent(player -> {
 			session.update(player.withConnection(ConnectionState.DISCONNECTED));
+			notify(phone.drop(playerId, "déconnexion"));
 			events.post(new PlayerDisconnectedEvent(session.id(), playerId));
 		});
 	}

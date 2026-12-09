@@ -61,7 +61,13 @@ public final class UiBridge {
 		context.events().subscribe(PublicAnnouncementEvent.class, event -> sendToMembers(
 				new VirusPayloads.Lines(VirusPayloads.Lines.ANNOUNCEMENT, event.lines())));
 		context.events().subscribe(PrivateNoticeEvent.class, event -> event.recipients().forEach(id -> world.online(id)
-				.ifPresent(player -> send(player, new VirusPayloads.Lines(VirusPayloads.Lines.NOTICE, List.of(event.text()))))));
+				.ifPresent(player -> {
+					send(player, new VirusPayloads.Lines(VirusPayloads.Lines.NOTICE, List.of(event.text())));
+					// Phone notices refresh the phone screen (incoming call, answer, new message…).
+					if (event.text().startsWith("[Téléphone]") || event.text().startsWith("[Message")) {
+						sendPhone(player);
+					}
+				})));
 		context.events().subscribe(FinalRevealEvent.class, event -> {
 			stopAllCameras();
 			sendToMembers(new VirusPayloads.Lines(VirusPayloads.Lines.FINAL, event.lines()));
@@ -90,6 +96,11 @@ public final class UiBridge {
 	public void registerReceivers() {
 		ServerPlayNetworking.registerGlobalReceiver(VirusPayloads.Intent.TYPE, (payload, ctx) -> onIntent(ctx.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(VirusPayloads.MiniGameResult.TYPE, (payload, ctx) -> onMiniGameResult(ctx.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(VirusPayloads.PhoneMessage.TYPE, (payload, ctx) -> {
+			ActionResult result = engine().sendMessage(ctx.player().getUUID(), payload.number(), payload.text());
+			notice(ctx.player(), result.message());
+			sendPhone(ctx.player());
+		});
 	}
 
 	// ----------------------------------------------------------------- sending
@@ -139,6 +150,23 @@ public final class UiBridge {
 		}
 	}
 
+	/** Spectators' text channel (VOICE_AND_COMMUNICATION §7); living players use the phone. */
+	public boolean allowChat(ServerPlayer sender, Component message) {
+		Optional<GameSession> session = engine().session();
+		if (session.isEmpty()) {
+			return true;
+		}
+		Optional<List<UUID>> recipients = com.virus.comms.ChatPolicy.recipients(session.get(), sender.getUUID());
+		if (recipients.isEmpty()) {
+			notice(sender, "Pas de chat pendant la partie : utilisez le téléphone (touche P).");
+			return false;
+		}
+		Component line = Component.literal("[Spectateurs] " + sender.getName().getString() + " : ").withStyle(ChatFormatting.GRAY)
+				.append(message);
+		recipients.get().forEach(id -> world.online(id).ifPresent(player -> player.sendSystemMessage(line)));
+		return false;
+	}
+
 	/** Every tick: camera leash. */
 	void tick() {
 		if (watching.isEmpty()) {
@@ -168,8 +196,9 @@ public final class UiBridge {
 		boolean paused = engine().paused();
 		world.forEachSessionMember(player -> {
 			HudSnapshot hud = HudSnapshot.of(session.get(), player.getUUID(), duration, remaining, paused);
+			String call = engine().phone().map(phone -> phone.status(player.getUUID())).orElse("");
 			boolean sent = send(player, new VirusPayloads.Hud(true, hud.day(), hud.phaseLabel(), hud.virtualTime(),
-					(float) hud.progress(), (int) hud.remainingSeconds(), hud.paused(), hud.spectator(), hud.phoneAvailable()));
+					(float) hud.progress(), (int) hud.remainingSeconds(), hud.paused(), hud.spectator(), hud.phoneAvailable(), call));
 			if (!sent) {
 				String text = hud.phaseLabel() + (hud.virtualTime().isEmpty() ? "" : " — " + hud.virtualTime())
 						+ (paused ? " (pause)" : engine().pauseRequested() ? " (pause à la fin des annonces)" : "");
@@ -238,6 +267,10 @@ public final class UiBridge {
 			stopCamera(player.getUUID());
 			return;
 		}
+		if (action.startsWith("phone_")) {
+			onPhoneIntent(player, intent);
+			return;
+		}
 		if (action.startsWith(VirusPayloads.Intent.ADMIN)) {
 			onAdmin(player, action.substring(VirusPayloads.Intent.ADMIN.length()));
 			return;
@@ -275,6 +308,40 @@ public final class UiBridge {
 		if (!send(player, new VirusPayloads.Lines(VirusPayloads.Lines.NOTICE, List.of(text)))) {
 			player.sendSystemMessage(Component.literal("[VIRUS] " + text));
 		}
+	}
+
+	// ----------------------------------------------------------------- phone (phase 7)
+
+	private void onPhoneIntent(ServerPlayer player, VirusPayloads.Intent intent) {
+		UUID id = player.getUUID();
+		ActionResult result = switch (intent.action()) {
+			case VirusPayloads.Intent.PHONE_CALL -> engine().call(id, intent.option());
+			case VirusPayloads.Intent.PHONE_ACCEPT -> engine().acceptCall(id);
+			case VirusPayloads.Intent.PHONE_DECLINE -> engine().declineCall(id);
+			case VirusPayloads.Intent.PHONE_HANG_UP -> engine().hangUp(id);
+			default -> null;
+		};
+		if (result != null && !result.message().isEmpty()) {
+			notice(player, result.message());
+		}
+		sendPhone(player);
+	}
+
+	/** The player's own phone; contacts are public (numbers and names), the rest is theirs only. */
+	void sendPhone(ServerPlayer player) {
+		Optional<GameSession> session = engine().session();
+		if (session.isEmpty() || engine().phone().isEmpty()) {
+			return;
+		}
+		var phone = engine().phone().get();
+		UUID id = player.getUUID();
+		List<SessionPlayer> others = session.get().circle().stream().filter(p -> p.alive() && !p.id().equals(id)).toList();
+		var call = phone.callOf(id);
+		send(player, new VirusPayloads.Phone(phone.available(id), phone.status(id),
+				call.map(c -> !c.answered() && c.callee().equals(id)).orElse(false), call.isPresent(),
+				others.stream().map(SessionPlayer::number).toList(),
+				others.stream().map(p -> "n° " + p.number() + " " + p.name()).toList(),
+				phone.conversations(id), phone.callLog(id)));
 	}
 
 	// ----------------------------------------------------------------- mini-games

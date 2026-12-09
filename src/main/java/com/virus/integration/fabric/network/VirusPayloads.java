@@ -74,7 +74,7 @@ public final class VirusPayloads {
 
 	/** HUD state, sent every second during a game; {@code inGame == false} clears every VIRUS screen. */
 	public record Hud(boolean inGame, int day, String phase, String time, float progress, int remainingSeconds,
-			boolean paused, boolean spectator, boolean phone) implements CustomPacketPayload {
+			boolean paused, boolean spectator, boolean phone, String call) implements CustomPacketPayload {
 		public static final Type<Hud> TYPE = new Type<>(id("hud"));
 		public static final StreamCodec<FriendlyByteBuf, Hud> CODEC = StreamCodec.of((buf, p) -> {
 			buf.writeBoolean(p.inGame);
@@ -86,11 +86,12 @@ public final class VirusPayloads {
 			buf.writeBoolean(p.paused);
 			buf.writeBoolean(p.spectator);
 			buf.writeBoolean(p.phone);
+			buf.writeUtf(clip(p.call), MAX_TEXT);
 		}, buf -> new Hud(buf.readBoolean(), buf.readVarInt(), buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT), buf.readFloat(),
-				buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean()));
+				buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readUtf(MAX_TEXT)));
 
 		public static Hud none() {
-			return new Hud(false, 0, "", "", 0, 0, false, false, false);
+			return new Hud(false, 0, "", "", 0, 0, false, false, false, "");
 		}
 
 		@Override
@@ -190,12 +191,58 @@ public final class VirusPayloads {
 		}
 	}
 
+	/** The player's own phone: contacts, status of the line, conversations and call log. */
+	public record Phone(boolean available, String status, boolean incoming, boolean inCall, List<Integer> contactNumbers,
+			List<String> contactLabels, List<String> conversations, List<String> callLog) implements CustomPacketPayload {
+		public static final Type<Phone> TYPE = new Type<>(id("phone"));
+		public static final StreamCodec<FriendlyByteBuf, Phone> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeBoolean(p.available);
+			buf.writeUtf(clip(p.status), MAX_TEXT);
+			buf.writeBoolean(p.incoming);
+			buf.writeBoolean(p.inCall);
+			writeInts(buf, p.contactNumbers);
+			writeLines(buf, p.contactLabels);
+			writeLines(buf, tail(p.conversations));
+			writeLines(buf, tail(p.callLog));
+		}, buf -> new Phone(buf.readBoolean(), buf.readUtf(MAX_TEXT), buf.readBoolean(), buf.readBoolean(), readInts(buf),
+				readLines(buf), readLines(buf), readLines(buf)));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Most recent lines that fit in a payload. */
+	static List<String> tail(List<String> lines) {
+		return lines.size() <= MAX_LINES ? lines : lines.subList(lines.size() - MAX_LINES, lines.size());
+	}
+
 	// ----------------------------------------------------------------- client → server
+
+	/** A phone message to the player with this public number. */
+	public record PhoneMessage(int number, String text) implements CustomPacketPayload {
+		public static final Type<PhoneMessage> TYPE = new Type<>(id("phone_message"));
+		public static final StreamCodec<FriendlyByteBuf, PhoneMessage> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeVarInt(p.number);
+			buf.writeUtf(clip(p.text), MAX_TEXT);
+		}, buf -> new PhoneMessage(buf.readVarInt(), buf.readUtf(MAX_TEXT)));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
 
 	/** A player's intent: {@code action} with an optional option id ({@code -1} when none). */
 	public record Intent(String action, int option) implements CustomPacketPayload {
 		public static final String CONFIRM_REVEAL = "confirm_reveal";
 		public static final String CAMERA_EXIT = "camera_exit";
+		public static final String PHONE_OPEN = "phone_open";
+		public static final String PHONE_CALL = "phone_call";
+		public static final String PHONE_ACCEPT = "phone_accept";
+		public static final String PHONE_DECLINE = "phone_decline";
+		public static final String PHONE_HANG_UP = "phone_hang_up";
 		public static final String ADMIN = "admin:";
 		public static final Type<Intent> TYPE = new Type<>(id("intent"));
 		public static final StreamCodec<FriendlyByteBuf, Intent> CODEC = StreamCodec.of((buf, p) -> {
@@ -231,6 +278,8 @@ public final class VirusPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(Terminal.TYPE, Terminal.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MiniGame.TYPE, MiniGame.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Camera.TYPE, Camera.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Phone.TYPE, Phone.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PhoneMessage.TYPE, PhoneMessage.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Intent.TYPE, Intent.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MiniGameResult.TYPE, MiniGameResult.CODEC);
 	}
