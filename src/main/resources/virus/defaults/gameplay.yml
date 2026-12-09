@@ -1,0 +1,9 @@
+# VIRUS — durées de partie (docs/02-game-design/GAME_CONFIGURATION.md)
+gameplay:
+  day_duration_seconds: 360 # modifiable par l'hôte : 300 à 420
+  night_duration_seconds: 60 # modifiable par l'hôte : 30 à 180
+  announcement_duration_seconds: 15 # fixe
+  public_introduction_seconds: 30 # 0 = introduction passée
+  role_reveal:
+    minimum_seconds: 10
+    confirmation_timeout_seconds: 60 # modifiable par l'hôte : 30 à 120

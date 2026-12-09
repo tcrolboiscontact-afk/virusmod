@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "virus",
+	"version": "${version}",
+	"name": "VIRUS",
+	"description": "Jeu social à rôles secrets inspiré de l'épreuve « Virus » de The Devil's Plan.",
+	"authors": ["Tim"],
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.virus.VirusMod"],
+		"client": ["com.virus.client.VirusModClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"recommends": {
+		"voicechat": "*"
+	}
+}

@@ -5,12 +5,12 @@
 **Décisions intégrées :** 2026-12-09 (voir `docs/08-decisions/DECISION_REGISTER.md`)
 
 ## 1. Stack cible
-- Minecraft Java 26.2 (à vérifier).
+- Minecraft Java 26.2 (vérifiée, voir `COMPATIBILITY_MATRIX.md`).
 - Fabric.
 - Java 25.
-- Gradle et Fabric Loom (versions compatibles à vérifier).
+- Gradle et Fabric Loom (versions figées dans `COMPATIBILITY_MATRIX.md`).
 - SQLite JDBC facultatif.
-- YAML pour configuration.
+- YAML pour configuration (parseur proposé : SnakeYAML Engine).
 - Simple Voice Chat obligatoire pour une partie complète.
 
 Le projet est indépendant de l'ancien modpack Fabric 1.20.1.
@@ -86,5 +86,13 @@ Tests automatisés des mécaniques importantes, tests d'intégration Fabric, tes
 - Un joueur OP peut utiliser les commandes vanilla (`/gamemode`, `/tp`) ; le mod ne l'empêche pas.
 - Le fichier SQLite n'est pas chiffré.
 
-## 11. Points à vérifier
-Compatibilité exacte des versions, API Simple Voice Chat, capacités de canaux indépendants, contrôle de portée asymétrique, comportement du serveur intégré et disponibilité des API d'interface.
+## 11. Implémentation de la phase 1
+- `bootstrap/` : `VirusBootstrap` câble les services sans dépendre de Fabric ; `VirusMod` (entrée Fabric) l'appelle.
+- `config/` : `ConfigFileStore` (fichiers), `ConfigParser` (YAML typé), `ConfigValidator` (bornes et valeurs fixes, `ConfigLimits`), `ConfigService` (chargement et rechargement).
+- `core/` : `VirusLog`, `VirusContext`, `diagnostics/DiagnosticsService`.
+- `persistence/` : `PersistenceProvider`, `MemoryPersistenceProvider`, `repository/Repository` (contrat commun testé par `RepositoryContractTest`).
+- `integration/fabric/` : adaptateurs Fabric ; `command/` : commandes `/virus`.
+- Les commandes sont réservées aux OP (niveau 2) ; la permission dédiée d'hôte reste à ajouter.
+
+## 12. Points à vérifier
+ API Simple Voice Chat, capacités de canaux indépendants, contrôle de portée asymétrique, comportement du serveur intégré et disponibilité des API d'interface.

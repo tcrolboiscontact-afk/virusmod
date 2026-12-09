@@ -3,6 +3,16 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 1 — Socle technique
+- Projet Gradle Fabric unique (Minecraft 26.2, Fabric Loader 0.20.1, Fabric API 0.161.1+26.2, Loom 1.19.7, Gradle 9.8.2, Java 25).
+- Bootstrap du mod (entrées commune et client), indépendant de Fabric pour être testable.
+- Configuration YAML `config/virus/` : création des fichiers par défaut, lecture typée, validation (syntaxe, types, bornes hôte, valeurs fixes, cohérence, chemins), rechargement refusé si invalide ou en partie.
+- Logging centralisé (`virus/<composant>`).
+- Commandes OP `/virus version`, `/virus diag`, `/virus config validate`, `/virus config reload`.
+- Abstraction de persistance (`PersistenceProvider`, `Repository`) et fournisseur mémoire ; SQLite prévu en phase 8 (repli mémoire signalé en attendant).
+- Tests unitaires initiaux (42) et CI GitHub Actions.
+- Matrice de compatibilité vérifiée.
+
 ### Décisions du 2026-12-09
 - Clôture des points `OPEN` : seringue, pause, AFK, expulsion, hôte, actions simultanées, analyse et déconnexion, mini-jeux, paramètres hôte, délais de révélation et de snapshot, absence de Simple Voice Chat.
 - Nouvelles règles : fin de partie à la première victoire, vaccin par annonce « porteur trouvé » puis clonage en cellule spéciale, Justicier qui tue aussi la cible innocente, corps des victimes de tir, caméras, aucun dégât vanilla.
