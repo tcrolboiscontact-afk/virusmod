@@ -1,0 +1,40 @@
+# TODO — VIRUS Minecraft
+
+## Avant le développement
+- [ ] Valider définitivement les documents marqués `FINAL REVIEW REQUIRED`.
+- [ ] Vérifier la disponibilité réelle de Minecraft 26.2, Fabric API, Loom et Java 25.
+- [ ] Vérifier la compatibilité de Simple Voice Chat avec la cible retenue.
+- [x] Résoudre les points `OPEN` bloquants (2026-12-09).
+- [ ] Définir les dépendances et versions exactes dans un document de compatibilité.
+- [ ] Créer un prototype technique minimal Fabric.
+
+## Décisions fonctionnelles ouvertes
+- [x] Définir l'effet d'une seringue sur une cible non infectée.
+- [x] Définir le comportement vocal pendant une pause.
+- [x] Définir le comportement d'une analyse en cas de déconnexion du chercheur.
+- [x] Définir les règles d'arbitrage des actions simultanées.
+- [x] Définir le détail des mini-jeux scientifiques (principe : 3 à 5 s, cliquer sur des éléments ; contenu visuel exact en phase 6).
+- [x] Définir le comportement exact de la pause pendant les annonces.
+- [x] Définir la politique de réintégration après expulsion.
+- [x] Définir les règles d'inactivité et d'AFK.
+- [x] Définir les règles de transfert ou d'absence de l'hôte.
+- [ ] Choisir les emplacements des caméras sur la carte (propriétaire de la carte).
+
+## Architecture et réalisation
+- [ ] Valider le schéma SQLite et les migrations.
+- [ ] Définir les contrats réseau et les stratégies de synchronisation.
+- [ ] Prototyper les canaux vocaux indépendants et la portée asymétrique.
+- [ ] Prototyper le rendu des interfaces personnalisées.
+- [ ] Définir les ressources graphiques et sonores.
+- [ ] Créer la validation de configuration YAML.
+- [ ] Créer la validation de carte.
+- [ ] Mettre en place les tests unitaires et d'intégration.
+
+## Validation finale
+- [ ] Exécuter les tests sur serveur intégré.
+- [ ] Exécuter les tests sur serveur dédié local.
+- [ ] Exécuter les tests sur serveur dédié distant.
+- [ ] Tester reconnexion et reprise après crash avec SQLite.
+- [ ] Tester le mode mémoire et son avertissement de perte de session.
+- [ ] Réaliser une partie complète à 8 joueurs.
+- [ ] Réaliser une partie complète à 12 joueurs.

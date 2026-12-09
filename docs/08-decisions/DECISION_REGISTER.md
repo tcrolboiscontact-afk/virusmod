@@ -1,0 +1,57 @@
+# DECISION_REGISTER.md
+
+## Décisions confirmées
+- Nom du projet : VIRUS Minecraft.
+- Cible décidée : Minecraft Java 26.2, à vérifier.
+- Fabric et Java 25.
+- Projet Gradle unique, modulaire en interne.
+- 8 à 12 joueurs, une session.
+- Serveur autoritaire.
+- Modes intégré, dédié local et dédié distant.
+- SQLite facultative et mode mémoire.
+- YAML pour configurations.
+- Carte fixe construite manuellement.
+- Lobby ouvert, démarrage manuel, READY informatif, configuration autorisée par l'hôte avant partie.
+- Hôte joue et ne reçoit aucun accès privilégié aux secrets.
+- Journée 6 min par défaut ; nuit 1 min ; annonces 15 s ; introduction 30 s.
+- HUD minimaliste, téléphone plein écran, Minecraft UI prioritaire, animations légères, adaptatif, français V1.
+- Simple Voice Chat obligatoire pour une partie complète.
+- Messages privés conservés pendant la partie et supprimés à sa clôture.
+- Pas d'archive de partie après clôture.
+- Propagation non bloquée par antidote ni anticorps.
+
+## Décisions confirmées le 2026-12-09 (Tim)
+### Règles
+- La partie s'arrête à la première victoire acquise, à tout moment ; plusieurs victoires ne coexistent que si le même événement les déclenche.
+- Une victoire d'équipe compte aussi pour les membres morts.
+- Le journaliste appartient à l'équipe des citoyens.
+- Justicier qui vise un non-terroriste : la cible meurt et le Justicier se suicide.
+- Fanatique : victoire s'il est tué par le tir d'un terroriste ou du Justicier ; la partie s'arrête immédiatement, même en pleine journée.
+- Seringue sur cible non infectée : aucun effet, seringue consommée.
+- Infection votée la nuit 1 = infection du jour 1 (propagation jour 2, mort jour 3).
+- Une infection reçue par propagation se propage à son tour.
+- Aucun vote terroriste : cible tirée parmi tous les joueurs.
+- Actions simultanées : ordre de réception serveur ; action sur un mort refusée sans perte de ressource ; aux phases : propagations, morts, victoires.
+- Aucun dégât vanilla pendant la partie.
+- Victime de tir : corps au sol (skin du joueur), retiré aux annonces du soir.
+### Laboratoire et vaccin
+- Analyse : échantillon (seringue ADN) sur un ordinateur, puis mini-jeu de 3 à 5 s, rejouable tant que la journée dure.
+- Prélèvement du jour 1 : chercheur tiré au sort.
+- Déconnexion pendant une analyse : analyse annulée, échantillon gardé jusqu'au soir.
+- Analyse positive : annonce publique « porteur trouvé » le soir même, sans nom.
+- Le lendemain : porteur dans la cellule spéciale pendant qu'un chercheur réussit le mini-jeu de clonage = vaccin terminé = victoire immédiate des citoyens. Sinon retour à zéro.
+### Partie, hôte et configuration
+- Hôte : tout joueur OP ou avec la permission dédiée ; plusieurs possibles.
+- Pause : hôte seul ; tout est gelé ; vocal, appels et messagerie coupés ; une pause pendant les annonces attend leur fin.
+- Pas de sanction AFK automatique ; expulsion = déconnexion.
+- Joueurs en surnombre : spectateurs.
+- Simple Voice Chat absent : lancement bloqué, sauf option de test réservée au développement.
+- Révélation : 60 s ; snapshots : écriture immédiate des changements critiques + horloge toutes les 30 s ; horloge gelée pendant un crash ; reprise automatique si aucun hôte après 60 s.
+- Réglages hôte : jour 5–7 min, nuit 30 s–3 min, introduction, délai de révélation.
+- Caméras : salle de moniteurs, usage libre en journée, vue en direct sans son, emplacements posés par le propriétaire de la carte.
+- Téléphone actif à partir de la première nuit ; numéros publics.
+- Mod requis côté client et serveur.
+
+## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
+- Versions exactes Minecraft 26.2, Fabric Loader, Fabric API, Loom, Gradle et Java 25 : à figer au démarrage du socle.
+- API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.
