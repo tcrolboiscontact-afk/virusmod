@@ -2,11 +2,15 @@
 
 ## Avant le développement
 - [ ] Valider définitivement les documents marqués `FINAL REVIEW REQUIRED`.
-- [ ] Vérifier la disponibilité réelle de Minecraft 26.2, Fabric API, Loom et Java 25.
-- [ ] Vérifier la compatibilité de Simple Voice Chat avec la cible retenue.
+- [x] Vérifier la disponibilité réelle de Minecraft 26.2, Fabric API, Loom et Java 25 (2026-12-09).
+- [x] Vérifier la disponibilité de Simple Voice Chat pour la cible retenue (2.6.27+26.2) ; API à prototyper en phase 7.
 - [x] Résoudre les points `OPEN` bloquants (2026-12-09).
-- [ ] Définir les dépendances et versions exactes dans un document de compatibilité.
-- [ ] Créer un prototype technique minimal Fabric.
+- [x] Définir les dépendances et versions exactes dans un document de compatibilité.
+- [x] Créer un prototype technique minimal Fabric (phase 1).
+- [ ] Vérifier le démarrage en serveur intégré et en serveur dédié (`runClient`, `runServer`).
+- [x] Valider le choix du parseur YAML (SnakeYAML Engine, confirmé le 2026-12-09).
+- [x] Borne haute de `public_introduction_seconds` : aucune pour l'instant (Tim, 2026-12-09).
+- [ ] Ajouter la permission dédiée d'hôte (en plus de l'OP) pour les commandes `/virus`.
 
 ## Décisions fonctionnelles ouvertes
 - [x] Définir l'effet d'une seringue sur une cible non infectée.
@@ -26,9 +30,10 @@
 - [ ] Prototyper les canaux vocaux indépendants et la portée asymétrique.
 - [ ] Prototyper le rendu des interfaces personnalisées.
 - [ ] Définir les ressources graphiques et sonores.
-- [ ] Créer la validation de configuration YAML.
+- [x] Créer la validation de configuration YAML (fichiers serveur, gameplay, lobby, communication, persistance).
 - [ ] Créer la validation de carte.
-- [ ] Mettre en place les tests unitaires et d'intégration.
+- [x] Mettre en place les tests unitaires (phase 1).
+- [ ] Mettre en place les tests d'intégration Fabric.
 
 ## Validation finale
 - [ ] Exécuter les tests sur serveur intégré.

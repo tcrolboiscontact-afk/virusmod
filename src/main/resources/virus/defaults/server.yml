@@ -1,0 +1,8 @@
+# VIRUS — paramètres serveur (docs/02-game-design/GAME_CONFIGURATION.md)
+server:
+  # INTEGRATED_SERVER, LOCAL_DEDICATED_SERVER ou REMOTE_DEDICATED_SERVER
+  hosting_mode: LOCAL_DEDICATED_SERVER
+  max_active_sessions: 1 # fixe : une seule partie active (ADR-004)
+  min_players: 8 # fixe
+  max_players: 12 # fixe
+  language: fr_FR

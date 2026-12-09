@@ -1,0 +1,15 @@
+# VIRUS — communications (docs/05-interface/VOICE_AND_COMMUNICATION.md)
+communication:
+  proximity_voice:
+    default_range_blocks: 16 # fixe
+    enabled_during_day: true
+    enabled_during_night: false
+    enabled_during_announcements: false
+    wall_occlusion: false
+  phone:
+    individual_calls_only: true # fixe (ADR-006)
+    message_notification_seconds: 8
+    active_call_restored_after_crash: false
+  spectators:
+    separate_voice_channel: true # fixe (ADR-006)
+    separate_text_channel: true # fixe (ADR-006)

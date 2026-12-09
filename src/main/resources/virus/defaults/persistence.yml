@@ -1,0 +1,8 @@
+# VIRUS — persistance (docs/08-decisions/ADR-002-persistence.md)
+persistence:
+  provider: SQLITE # SQLITE ou MEMORY
+  sqlite:
+    file: "virus/virus.db" # relatif au dossier du serveur
+    snapshot_interval_seconds: 30 # horloge ; les changements critiques sont écrits immédiatement
+  memory:
+    warn_host_on_start: true

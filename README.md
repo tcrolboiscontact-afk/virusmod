@@ -3,10 +3,22 @@
 Mod Minecraft Java multijoueur inspiré de l'épreuve « Virus » de l'émission *The Devil's Plan*. Le projet vise une expérience sociale à rôles secrets, construite autour d'une carte dédiée, de phases jour/nuit, de communications privées, d'enquêtes et de conditions de victoire individuelles et collectives.
 
 ## État du projet
-**Phase actuelle : documentation et préparation technique.** Ce dépôt documentaire ne constitue pas encore une implémentation du mod.
+**Phase actuelle : phase 1 — socle technique.** Le mod démarre, charge et valide sa configuration et expose des commandes de diagnostic. Aucune mécanique de jeu n'est encore implémentée.
+
+## Développement
+Prérequis : JDK 25. Versions figées : voir `docs/03-technical/COMPATIBILITY_MATRIX.md`.
+
+```bash
+./gradlew build       # compile, teste et produit build/libs/virus-<version>.jar
+./gradlew test        # tests unitaires
+./gradlew runClient   # client de développement (serveur intégré)
+./gradlew runServer   # serveur dédié de développement
+```
+
+Au premier démarrage, les fichiers de configuration sont créés dans `config/virus/`. Commandes (OP) : `/virus version`, `/virus diag`, `/virus config validate`, `/virus config reload`.
 
 ## Cibles décidées
-- Minecraft Java : 26.2 (à confirmer au moment de l'initialisation selon disponibilité réelle).
+- Minecraft Java : 26.2 (vérifiée le 2026-12-09).
 - Mod loader : Fabric.
 - Java : 25.
 - Architecture : un seul projet Gradle, modulaire en interne.

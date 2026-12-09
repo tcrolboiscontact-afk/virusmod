@@ -1,0 +1,6 @@
+# VIRUS — lobby (docs/02-game-design/LOBBY_SPECIFICATION.md)
+lobby:
+  host_can_edit_allowed_settings: true
+# Règles fixes codées en constantes, non exposées en YAML :
+# lobby ouvert, démarrage manuel, READY informatif, verrouillage au lancement,
+# vote d'infection uniquement la première nuit, table de composition standard.
