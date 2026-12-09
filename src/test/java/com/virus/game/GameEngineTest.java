@@ -162,4 +162,42 @@ class GameEngineTest {
 		assertFalse(engine.stop("again"));
 		assertTrue(events.stream().anyMatch(event -> event instanceof GameFinishedEvent));
 	}
+
+	@Test
+	void positiveAnalysisIsAnnouncedAndCloningTheNextDayWinsTheGame() {
+		engine.setRoleWorld(com.virus.game.roles.RoleWorld.ANYWHERE);
+		GameSession session = start();
+		elapse(60_000 + 30_000 + 60_000);
+		assertEquals(GamePhase.DAY, phase());
+		com.virus.game.roles.RoleActions roles = engine.roleActions().orElseThrow();
+		UUID sampler = roles.samplerOf(1).orElseThrow();
+		UUID analyst = roles.analystOf(1).orElseThrow();
+		int carrier = session.players().stream().filter(SessionPlayer::antibodyCarrier).findFirst().orElseThrow().number();
+		assertTrue(engine.takeSample(sampler, carrier).success());
+		assertTrue(engine.giveSample(sampler).success());
+		assertTrue(engine.analyze(analyst).success());
+		elapse(com.virus.game.roles.RoleSettings.TIMED_ACTION_MILLIS);
+		assertTrue(events.stream().anyMatch(e -> e instanceof PrivateNoticeEvent notice && notice.text().contains("PRÉSENCE")
+				&& notice.recipients().contains(sampler) && notice.recipients().contains(analyst)));
+
+		elapse(360_000);
+		assertEquals(GamePhase.ANNOUNCEMENTS, phase());
+		assertTrue(events.stream().anyMatch(e -> e instanceof PublicAnnouncementEvent a && a.lines().contains("Le porteur d'anticorps a été trouvé.")));
+		elapse(15_000 + 60_000);
+		assertEquals(GamePhase.DAY, phase());
+		assertTrue(engine.cloneDna(sampler).success());
+		elapse(com.virus.game.roles.RoleSettings.TIMED_ACTION_MILLIS);
+		assertEquals(GamePhase.FINISHED, phase());
+		assertTrue(events.stream().anyMatch(e -> e instanceof GameEndedEvent ended
+				&& ended.result().winners().contains(com.virus.game.rules.Winner.CITIZENS)));
+	}
+
+	@Test
+	void roleActionsAreRefusedFarFromTerminalsByDefault() {
+		start();
+		elapse(60_000 + 30_000 + 60_000);
+		UUID citizen = engine.session().orElseThrow().players().stream()
+				.filter(p -> p.role() == Role.ORDINARY_CITIZEN).findFirst().orElseThrow().id();
+		assertFalse(engine.medicalTest(citizen).success());
+	}
 }

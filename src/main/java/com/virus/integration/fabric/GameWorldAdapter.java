@@ -9,6 +9,8 @@ import com.virus.game.GamePhase;
 import com.virus.game.GameSession;
 import com.virus.game.RevealMessages;
 import com.virus.game.SessionPlayer;
+import com.virus.game.roles.PlayerLocator;
+import com.virus.game.roles.Point;
 import com.virus.lobby.LobbyMember;
 import com.virus.map.MapDefinition;
 import com.virus.map.MapLocation;
@@ -63,10 +65,20 @@ public final class GameWorldAdapter {
 
 	public void attach(MinecraftServer minecraftServer) {
 		this.server = minecraftServer;
+		context.roleWorld().setLocator(this::locate);
 	}
 
 	public void detach() {
+		context.roleWorld().setLocator(PlayerLocator.NONE);
 		this.server = null;
+	}
+
+	/** Position of an online player standing in the game map's world (role proximity checks). */
+	private Optional<Point> locate(UUID playerId) {
+		Optional<ServerLevel> level = mapLevel();
+		return online(playerId)
+				.filter(player -> level.isPresent() && player.level() == level.get())
+				.map(player -> new Point(player.getX(), player.getY(), player.getZ()));
 	}
 
 	private GameEngine engine() {

@@ -5,6 +5,7 @@ import com.virus.config.ConfigService;
 import com.virus.core.diagnostics.DiagnosticsService;
 import com.virus.core.event.EventBus;
 import com.virus.game.GameEngine;
+import com.virus.game.roles.MapRoleWorld;
 import com.virus.lobby.LaunchService;
 import com.virus.lobby.LobbyService;
 import com.virus.map.MapEditor;
@@ -25,7 +26,8 @@ public record VirusContext(
 		LobbyService lobby,
 		LaunchService launch,
 		EventBus events,
-		GameEngine engine) {
+		GameEngine engine,
+		MapRoleWorld roleWorld) {
 
 	public void close() {
 		persistence.provider().close();

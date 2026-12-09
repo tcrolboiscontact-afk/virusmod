@@ -9,6 +9,7 @@ import com.virus.core.diagnostics.DiagnosticsService;
 import com.virus.persistence.PersistenceProviders;
 import com.virus.core.event.EventBus;
 import com.virus.game.GameEngine;
+import com.virus.game.roles.MapRoleWorld;
 import com.virus.game.RoleAssignmentService;
 import com.virus.game.TimeSource;
 import com.virus.game.rules.RulesEngine;
@@ -61,6 +62,8 @@ public final class VirusBootstrap {
 		SecureRandom random = new SecureRandom();
 		GameEngine engine = new GameEngine(events, TimeSource.system(), new RoleAssignmentService(random), random,
 				RulesEngine.ReinfectionPolicy.IGNORE_WHILE_ACTIVE);
+		MapRoleWorld roleWorld = new MapRoleWorld(map::current);
+		engine.setRoleWorld(roleWorld);
 		LaunchService launch = new LaunchService(lobby, config, map,
 				new BedroomAssignmentService(random), platform::voiceChatPresent, engine);
 
@@ -72,6 +75,6 @@ public final class VirusBootstrap {
 		}
 		LOGGER.info("VIRUS started (persistence: {}, config: {})", persistence.provider().type(),
 				config.isLaunchable() ? "valid" : "INVALID");
-		return new VirusContext(platform, config, persistence, diagnostics, map, new MapEditor(map), lobby, launch, events, engine);
+		return new VirusContext(platform, config, persistence, diagnostics, map, new MapEditor(map), lobby, launch, events, engine, roleWorld);
 	}
 }

@@ -78,5 +78,12 @@
 - Victoire du Justicier : il doit avoir tué lui-même les deux terroristes, et être vivant.
 - Tir sur soi-même : refusé, pour le terroriste comme pour le Justicier.
 
+## Points de la phase 5 en attente de Tim (TO_VERIFY)
+- Test médical d'un joueur traité par l'antidote : `NON INFECTÉ` provisoirement.
+- Distance d'utilisation d'un terminal, de prélèvement et de transmission : 3 blocs provisoirement.
+- Durée de l'enquête (et des mini-jeux jusqu'à la phase 6) : 4 s fixes provisoirement.
+- Pause ou fin de journée pendant une action minutée : action annulée, tentative conservée.
+- Prélèvement : sur tout joueur vivant, chercheurs compris, provisoirement.
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.

@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Game commands. Players: {@code confirm} and the provisional role actions {@code vote}, {@code inject},
- * {@code shoot} (replaced by items and interactions in later phases; the server validates role, phase and
+ * {@code shoot}, {@code medical}, {@code investigate}, {@code sample}, {@code analyze}, {@code clone}, {@code notes} (replaced by items and interactions in later phases; the server validates role, phase and
  * target, and answers only to the caller). Hosts: {@code game}, {@code skip}, {@code pause},
  * {@code resume}, {@code stop}. The host status never shows roles (ADR-004: no secret for hosts).
  */
@@ -64,16 +64,65 @@ final class GameCommands {
 		return action("shoot", (player, number) -> engine().shoot(player, number));
 	}
 
+	/** Ordinary citizens: the one medical test of the game, at a medical terminal. */
+	LiteralArgumentBuilder<CommandSourceStack> medical() {
+		return simpleAction("medical", player -> engine().medicalTest(player));
+	}
+
+	/** Journalist: investigation at a journalist terminal. */
+	LiteralArgumentBuilder<CommandSourceStack> investigate() {
+		return action("investigate", (player, number) -> engine().investigate(player, number));
+	}
+
+	/** Researchers: {@code sample <n>} takes the DNA sample, {@code sample give} hands it over. */
+	LiteralArgumentBuilder<CommandSourceStack> sample() {
+		return action("sample", (player, number) -> engine().takeSample(player, number))
+				.then(Commands.literal("give").executes(ctx -> answer(ctx.getSource(),
+						engine().giveSample(ctx.getSource().getPlayerOrException().getUUID()))));
+	}
+
+	/** Researchers: analysis at a lab computer. */
+	LiteralArgumentBuilder<CommandSourceStack> analyze() {
+		return simpleAction("analyze", player -> engine().analyze(player));
+	}
+
+	/** Researchers: DNA cloning at the cloning cell, the day after a positive analysis. */
+	LiteralArgumentBuilder<CommandSourceStack> cloneDna() {
+		return simpleAction("clone", player -> engine().cloneDna(player));
+	}
+
+	/** Journalist: private history of investigations. */
+	LiteralArgumentBuilder<CommandSourceStack> notes() {
+		return Commands.literal("notes").executes(ctx -> {
+			UUID player = ctx.getSource().getPlayerOrException().getUUID();
+			java.util.List<String> lines = engine().roleActions().map(roles -> roles.history(player)).orElse(java.util.List.of());
+			if (lines.isEmpty()) {
+				info(ctx.getSource(), "Aucune note.");
+				return 0;
+			}
+			lines.forEach(line -> info(ctx.getSource(), line));
+			return 1;
+		});
+	}
+
+	private LiteralArgumentBuilder<CommandSourceStack> simpleAction(String name, java.util.function.Function<UUID, ActionResult> handler) {
+		return Commands.literal(name).executes(ctx -> answer(ctx.getSource(),
+				handler.apply(ctx.getSource().getPlayerOrException().getUUID())));
+	}
+
+	private static int answer(CommandSourceStack source, ActionResult result) {
+		if (result.success()) {
+			colored(source, result.message(), ChatFormatting.GREEN);
+			return 1;
+		}
+		source.sendFailure(Component.literal(result.message()));
+		return 0;
+	}
+
 	private LiteralArgumentBuilder<CommandSourceStack> action(String name, BiFunction<UUID, Integer, ActionResult> handler) {
 		return Commands.literal(name).then(Commands.argument("number", IntegerArgumentType.integer(1)).executes(ctx -> {
-			ActionResult result = handler.apply(ctx.getSource().getPlayerOrException().getUUID(),
-					IntegerArgumentType.getInteger(ctx, "number"));
-			if (result.success()) {
-				colored(ctx.getSource(), result.message(), ChatFormatting.GREEN);
-				return 1;
-			}
-			ctx.getSource().sendFailure(Component.literal(result.message()));
-			return 0;
+			return answer(ctx.getSource(), handler.apply(ctx.getSource().getPlayerOrException().getUUID(),
+					IntegerArgumentType.getInteger(ctx, "number")));
 		}));
 	}
 

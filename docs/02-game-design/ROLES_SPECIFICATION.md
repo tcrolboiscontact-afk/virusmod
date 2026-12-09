@@ -81,3 +81,12 @@ Voir le tableau de composition dans `GAME_RULES.md`. Le Fanatique est absent en 
 
 ## 8. Confidentialité à l'élimination
 Les résultats d'enquête, analyses, historiques privés et informations personnelles ne sont pas transmis à d'autres joueurs. Les capacités sont désactivées et les ressources perdues.
+
+## 9. Implémentation (phase 5)
+Les mécaniques des citoyens ordinaires, chercheurs et journaliste sont dans `com.virus.game.roles.RoleActions` ; celles des terroristes, du Justicier et du Fanatique dans `RulesEngine` (phase 4). Le serveur valide rôle, vie, phase, limites quotidiennes et distance.
+- Borne médicale : citoyens ordinaires (porteur compris), une fois par partie, en journée, à moins de 3 blocs d'un terminal `MEDICAL`. Résultat privé : `INFECTÉ` si le joueur porte une infection actuelle non traitée par l'antidote (le porteur infecté apparaît donc infecté), sinon `NON INFECTÉ`.
+- Journaliste : en journée, à un terminal `JOURNALIST`, une enquête par jour sur un vivant. L'enquête dure 4 s ; s'éloigner, se déconnecter, une pause, la fin de journée ou la mort de la cible l'annulent et la tentative reste disponible. Le résultat donne le rôle public (le porteur apparaît en citoyen ordinaire) et s'ajoute à l'historique privé, supprimé à l'élimination.
+- Chercheurs : le chercheur chargé du prélèvement le jour 1 est tiré au sort, puis les rôles alternent. Prélèvement sur un vivant à moins de 3 blocs (ou sur soi), un par jour ; transmission à l'autre chercheur à moins de 3 blocs ; analyse par le chercheur du jour à un terminal `LAB`, une par jour, 4 s. Les deux chercheurs vivants reçoivent le résultat. L'échantillon expire en fin de journée et disparaît si son détenteur est éliminé. Le survivant fait tout seul.
+- Vaccin : une analyse positive déclenche l'annonce publique « Le porteur d'anticorps a été trouvé. » aux annonces du soir. Le lendemain seulement, un chercheur au terminal `CLONING_CELL` lance le clonage (4 s) pendant que le porteur se trouve dans la pièce de ce terminal ; la réussite donne la victoire immédiate aux citoyens. Sinon, la progression est perdue au début du jour suivant.
+
+Provisoire jusqu'à la phase 6 : les mini-jeux sont remplacés par une attente de 4 s près du terminal, et les actions passent par les commandes joueur `/virus medical`, `/virus investigate <n>`, `/virus notes`, `/virus sample <n>`, `/virus sample give`, `/virus analyze` et `/virus clone`. Les caméras sont traitées avec les interfaces (phase 6).

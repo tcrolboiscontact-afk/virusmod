@@ -3,6 +3,9 @@ package com.virus.game;
 import com.virus.core.VirusLog;
 import com.virus.core.event.EventBus;
 import com.virus.game.GameEvents.*;
+import com.virus.game.roles.Notice;
+import com.virus.game.roles.RoleActions;
+import com.virus.game.roles.RoleWorld;
 import com.virus.game.rules.ActionResult;
 import com.virus.game.rules.EliminationCause;
 import com.virus.game.rules.RulesEngine;
@@ -22,7 +25,8 @@ import org.slf4j.Logger;
  * {@link GameClock}, pause, reveal confirmations, connections and the host stop. Server thread only.
  *
  * <p>Sequence (GAME_FLOW): REVEAL → INTRODUCTION → NIGHT 1 → DAY 1 → ANNOUNCEMENTS 1 → NIGHT 2 → …
- * Infection, eliminations and victories are delegated to {@link RulesEngine}.
+ * Infection, eliminations and victories are delegated to {@link RulesEngine}; medical tests,
+ * investigations and the laboratory to {@link RoleActions}.
  */
 public final class GameEngine {
 	private static final Logger LOGGER = VirusLog.get("game");
@@ -32,9 +36,12 @@ public final class GameEngine {
 	private final RoleAssignmentService roles;
 	private final Random random;
 	private final RulesEngine.ReinfectionPolicy reinfection;
+	private final TimeSource time;
+	private RoleWorld world = RoleWorld.NOWHERE;
 
 	private GameSession session;
 	private RulesEngine rules;
+	private RoleActions roleActions;
 	private boolean pauseRequested;
 
 	public GameEngine(EventBus events, TimeSource time, RoleAssignmentService roles, Random random,
@@ -44,6 +51,17 @@ public final class GameEngine {
 		this.roles = roles;
 		this.random = random;
 		this.reinfection = reinfection;
+		this.time = time;
+	}
+
+	/** Proximity checks for the role mechanics; {@link RoleWorld#NOWHERE} until set. */
+	public void setRoleWorld(RoleWorld newWorld) {
+		this.world = java.util.Objects.requireNonNull(newWorld);
+	}
+
+	/** Role mechanics of the running game. */
+	public Optional<RoleActions> roleActions() {
+		return Optional.ofNullable(session == null ? null : roleActions);
 	}
 
 	/** Rules of the running game. */
@@ -79,6 +97,7 @@ public final class GameEngine {
 		List<SessionPlayer> players = roles.assign(plan.participants(), plan.bedrooms());
 		session = new GameSession(UUID.randomUUID(), settings, players, plan.spectators().stream().map(LobbyMember::id).toList());
 		rules = new RulesEngine(session, random, reinfection);
+		roleActions = new RoleActions(session, rules, world, random);
 		pauseRequested = false;
 		if (clock.paused()) {
 			clock.resume();
@@ -102,6 +121,24 @@ public final class GameEngine {
 		while (session != null && !clock.paused() && clock.expired() && guard++ < 16) {
 			next(clock.overrunMillis());
 		}
+		if (session != null && session.phase() == GamePhase.DAY && !clock.paused()) {
+			boolean vaccine = false;
+			for (RoleActions.Result result : roleActions.tick(time.nowMillis())) {
+				notify(result.notices());
+				vaccine |= result.vaccineCompleted();
+			}
+			if (vaccine) {
+				apply(rules.vaccineCompleted());
+			}
+		}
+	}
+
+	private void notify(List<Notice> notices) {
+		for (Notice notice : notices) {
+			if (!notice.recipients().isEmpty()) {
+				events.post(new PrivateNoticeEvent(session.id(), notice.recipients(), notice.text()));
+			}
+		}
 	}
 
 	/** Moves to the following phase, as if the current one had expired. */
@@ -121,9 +158,14 @@ public final class GameEngine {
 	private void enter(GamePhase target, int day, long carryMillis) {
 		GamePhase from = session.phase();
 		int fromDay = session.day();
+		boolean carrierFound = false;
 		switch (from) {
 			case NIGHT -> events.post(new NightEndedEvent(session.id(), fromDay));
-			case DAY -> events.post(new DayEndedEvent(session.id(), fromDay));
+			case DAY -> {
+				notify(roleActions.cancelAll("fin de la journée"));
+				carrierFound = roleActions.onDayEnd(fromDay);
+				events.post(new DayEndedEvent(session.id(), fromDay));
+			}
 			case ANNOUNCEMENTS -> events.post(new AnnouncementEndedEvent(session.id(), fromDay));
 			default -> {
 			}
@@ -145,6 +187,7 @@ public final class GameEngine {
 				if (apply(outcome)) {
 					return;
 				}
+				notify(roleActions.onDayStart(day));
 			}
 			case ANNOUNCEMENTS -> {
 				events.post(new AnnouncementStartedEvent(session.id(), day));
@@ -153,6 +196,10 @@ public final class GameEngine {
 				announceEliminations(shots, "Annonces du jour " + day + " :");
 				if (shots.isEmpty()) {
 					events.post(new PublicAnnouncementEvent(session.id(), List.of("Annonces du jour " + day + " : aucune élimination par balle.")));
+				}
+				// Vaccine §1: public, without the carrier's name.
+				if (carrierFound) {
+					events.post(new PublicAnnouncementEvent(session.id(), List.of("Le porteur d'anticorps a été trouvé.")));
 				}
 			}
 			default -> {
@@ -188,6 +235,7 @@ public final class GameEngine {
 	 */
 	private boolean apply(RulesEngine.Outcome outcome) {
 		for (RulesEngine.Elimination elimination : outcome.eliminations()) {
+			roleActions.onEliminated(elimination.playerId());
 			events.post(new PlayerEliminatedEvent(session.id(), elimination.playerId(), elimination.cause()));
 		}
 		if (outcome.victory().isEmpty()) {
@@ -263,6 +311,42 @@ public final class GameEngine {
 		return outcome.result();
 	}
 
+	// ----------------------------------------------------------------- role mechanics (phase 5)
+
+	public ActionResult medicalTest(UUID playerId) {
+		return roleAction(() -> roleActions.medicalTest(playerId, time.nowMillis()));
+	}
+
+	public ActionResult investigate(UUID playerId, int targetNumber) {
+		return roleAction(() -> roleActions.startInvestigation(playerId, targetNumber, time.nowMillis()));
+	}
+
+	public ActionResult takeSample(UUID playerId, int targetNumber) {
+		return roleAction(() -> roleActions.takeSample(playerId, targetNumber, time.nowMillis()));
+	}
+
+	public ActionResult giveSample(UUID playerId) {
+		return roleAction(() -> roleActions.giveSample(playerId, time.nowMillis()));
+	}
+
+	public ActionResult analyze(UUID playerId) {
+		return roleAction(() -> roleActions.startAnalysis(playerId, time.nowMillis()));
+	}
+
+	public ActionResult cloneDna(UUID playerId) {
+		return roleAction(() -> roleActions.startCloning(playerId, time.nowMillis()));
+	}
+
+	private ActionResult roleAction(java.util.function.Supplier<RoleActions.Result> action) {
+		Optional<String> refusal = actionRefusal();
+		if (refusal.isPresent()) {
+			return ActionResult.refused(refusal.get());
+		}
+		RoleActions.Result result = action.get();
+		notify(result.notices());
+		return result.result();
+	}
+
 	/** GAME_FLOW §3: a player confirms the reveal once the minimum reading time has passed. */
 	public RevealOutcome confirmReveal(UUID playerId) {
 		if (session == null || session.phase() != GamePhase.REVEAL) {
@@ -308,6 +392,7 @@ public final class GameEngine {
 			pauseRequested = true;
 			return PauseOutcome.DEFERRED;
 		}
+		notify(roleActions.cancelAll("pause"));
 		clock.pause();
 		events.post(new GamePausedEvent(session.id()));
 		return PauseOutcome.PAUSED;
@@ -342,6 +427,7 @@ public final class GameEngine {
 		events.post(new GameFinishedEvent(id, reason));
 		session = null;
 		rules = null;
+		roleActions = null;
 		pauseRequested = false;
 		if (clock.paused()) {
 			clock.resume();
