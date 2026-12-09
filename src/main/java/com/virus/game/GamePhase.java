@@ -9,5 +9,7 @@ public enum GamePhase {
 	NIGHT,
 	DAY,
 	/** End-of-day announcements, then the next night. */
-	ANNOUNCEMENTS
+	ANNOUNCEMENTS,
+	/** Final screen after a victory (GAME_FLOW §9: 15 s), then cleanup and return to the lobby. */
+	FINISHED
 }

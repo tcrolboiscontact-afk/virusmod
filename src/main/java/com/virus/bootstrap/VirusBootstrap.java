@@ -11,6 +11,7 @@ import com.virus.core.event.EventBus;
 import com.virus.game.GameEngine;
 import com.virus.game.RoleAssignmentService;
 import com.virus.game.TimeSource;
+import com.virus.game.rules.RulesEngine;
 import com.virus.lobby.BedroomAssignmentService;
 import com.virus.lobby.LaunchService;
 import com.virus.lobby.LobbyService;
@@ -58,7 +59,8 @@ public final class VirusBootstrap {
 		map.loadInitial();
 		EventBus events = new EventBus();
 		SecureRandom random = new SecureRandom();
-		GameEngine engine = new GameEngine(events, TimeSource.system(), new RoleAssignmentService(random));
+		GameEngine engine = new GameEngine(events, TimeSource.system(), new RoleAssignmentService(random), random,
+				RulesEngine.ReinfectionPolicy.IGNORE_WHILE_ACTIVE);
 		LaunchService launch = new LaunchService(lobby, config, map,
 				new BedroomAssignmentService(random), platform::voiceChatPresent, engine);
 

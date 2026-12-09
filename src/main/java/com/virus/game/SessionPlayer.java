@@ -31,6 +31,15 @@ public record SessionPlayer(
 		return new SessionPlayer(id, name, number, role, antibodyCarrier, bedroomId, life, state, revealConfirmed);
 	}
 
+	public SessionPlayer eliminated() {
+		return new SessionPlayer(id, name, number, role, antibodyCarrier, bedroomId, LifeState.ELIMINATED, connection, revealConfirmed);
+	}
+
+	/** Role shown publicly at death: the carrier is announced as an ordinary citizen (GAME_RULES §6). */
+	public String publicRoleName() {
+		return role.displayName();
+	}
+
 	public SessionPlayer withRevealConfirmed() {
 		return new SessionPlayer(id, name, number, role, antibodyCarrier, bedroomId, life, connection, true);
 	}

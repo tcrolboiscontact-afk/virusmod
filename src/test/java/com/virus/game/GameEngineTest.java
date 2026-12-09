@@ -3,6 +3,7 @@ package com.virus.game;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.virus.core.event.EventBus;
+import com.virus.game.rules.RulesEngine;
 import com.virus.core.event.GameEvent;
 import com.virus.game.GameEvents.*;
 import com.virus.lobby.LaunchPlan;
@@ -27,7 +28,7 @@ class GameEngineTest {
 	void setUp() {
 		EventBus bus = new EventBus();
 		bus.subscribe(GameEvent.class, events::add);
-		engine = new GameEngine(bus, now::get, new RoleAssignmentService(new Random(3)));
+		engine = new GameEngine(bus, now::get, new RoleAssignmentService(new Random(3)), new Random(3), RulesEngine.ReinfectionPolicy.IGNORE_WHILE_ACTIVE);
 		members = RoleAssignmentServiceTest.members(8);
 	}
 

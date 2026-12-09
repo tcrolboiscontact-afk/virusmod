@@ -11,6 +11,9 @@ public record GameSettings(
 		long dayMillis,
 		long announcementMillis) {
 
+	/** GAME_FLOW §9: final screen of 15 seconds. */
+	public static final long FINAL_SCREEN_MILLIS = 15_000;
+
 	public static GameSettings from(VirusConfig.GameplayConfig gameplay) {
 		return new GameSettings(
 				gameplay.roleReveal().minimumSeconds() * 1000L,
@@ -28,6 +31,7 @@ public record GameSettings(
 			case NIGHT -> nightMillis;
 			case DAY -> dayMillis;
 			case ANNOUNCEMENTS -> announcementMillis;
+			case FINISHED -> FINAL_SCREEN_MILLIS;
 		};
 	}
 }

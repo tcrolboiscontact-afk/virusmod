@@ -8,6 +8,7 @@ import com.virus.config.ConfigParser;
 import com.virus.config.ConfigService;
 import com.virus.config.ValidationReport;
 import com.virus.core.event.EventBus;
+import com.virus.game.rules.RulesEngine;
 import com.virus.game.GameEngine;
 import com.virus.game.RoleAssignmentService;
 import com.virus.map.MapDefinition;
@@ -49,7 +50,7 @@ class LaunchServiceTest {
 		MapService mapService = new MapService(repository, new MapValidationService(), lobby::isLocked, "mansion");
 		mapService.loadInitial();
 		return new LaunchService(lobby, config, mapService, new BedroomAssignmentService(new Random(42)), voiceChat::get,
-				new GameEngine(new EventBus(), () -> 0L, new RoleAssignmentService(new Random(42))));
+				new GameEngine(new EventBus(), () -> 0L, new RoleAssignmentService(new Random(42)), new Random(42), RulesEngine.ReinfectionPolicy.IGNORE_WHILE_ACTIVE));
 	}
 
 	private void addPlayers(int count) {

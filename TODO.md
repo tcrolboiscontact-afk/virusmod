@@ -25,6 +25,9 @@
 - [ ] Choisir les emplacements des caméras sur la carte (propriétaire de la carte).
 
 ## Architecture et réalisation
+- [ ] Phase 4 : décisions de Tim sur la réinfection, la victoire du Justicier et le tir sur soi-même.
+- [ ] Remplacer les commandes `/virus vote|inject|shoot` par les objets et interactions (phases 5 et 6), avec contrôle de distance.
+- [ ] Corps des victimes de tir (phase 6).
 - [ ] Valider le schéma SQLite et les migrations.
 - [ ] Définir les contrats réseau et les stratégies de synchronisation.
 - [ ] Prototyper les canaux vocaux indépendants et la portée asymétrique.

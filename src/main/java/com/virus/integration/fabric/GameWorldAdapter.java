@@ -56,6 +56,9 @@ public final class GameWorldAdapter {
 		context.events().subscribe(GamePausedEvent.class, event -> broadcast("Partie en pause.", ChatFormatting.YELLOW));
 		context.events().subscribe(GameResumedEvent.class, event -> broadcast("Reprise de la partie.", ChatFormatting.GREEN));
 		context.events().subscribe(GameFinishedEvent.class, this::onGameFinished);
+		context.events().subscribe(PublicAnnouncementEvent.class, event -> event.lines().forEach(line -> broadcast(line, ChatFormatting.GOLD)));
+		context.events().subscribe(PrivateNoticeEvent.class, this::onPrivateNotice);
+		context.events().subscribe(PlayerEliminatedEvent.class, this::onPlayerEliminated);
 	}
 
 	public void attach(MinecraftServer minecraftServer) {
@@ -127,6 +130,21 @@ public final class GameWorldAdapter {
 		broadcastAll("Partie terminée (" + event.reason() + "). Retour au lobby.");
 	}
 
+	private void onPrivateNotice(PrivateNoticeEvent event) {
+		Component component = Component.literal("[VIRUS] " + event.text()).withStyle(ChatFormatting.RED);
+		event.recipients().forEach(id -> online(id).ifPresent(player -> player.sendSystemMessage(component)));
+	}
+
+	/** An eliminated player keeps watching the game as a spectator (GAME_RULES §4). */
+	private void onPlayerEliminated(PlayerEliminatedEvent event) {
+		online(event.playerId()).ifPresent(player -> {
+			resetPlayer(player);
+			player.setGameMode(GameType.SPECTATOR);
+			player.sendSystemMessage(Component.literal("[VIRUS] Vous êtes éliminé. Vous suivez la suite en spectateur.")
+					.withStyle(ChatFormatting.DARK_RED));
+		});
+	}
+
 	/** GAME_RULES §9: inventory, health, hunger, saturation, effects and XP are reset. */
 	private static void resetPlayer(ServerPlayer player) {
 		player.getInventory().clearContent();
@@ -147,6 +165,7 @@ public final class GameWorldAdapter {
 			case NIGHT -> "Nuit " + event.day();
 			case DAY -> "Jour " + event.day();
 			case ANNOUNCEMENTS -> "Annonces";
+			case FINISHED -> "Fin de partie";
 		};
 		String subtitle = switch (event.to()) {
 			case REVEAL -> "Découvrez votre rôle";
@@ -154,6 +173,7 @@ public final class GameWorldAdapter {
 			case NIGHT -> "Retour en chambre, portes verrouillées";
 			case DAY -> "Les portes sont ouvertes";
 			case ANNOUNCEMENTS -> "Fin de la journée";
+			case FINISHED -> "Révélation finale";
 		};
 		forEachSessionMember(player -> {
 			player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 10));
@@ -244,6 +264,7 @@ public final class GameWorldAdapter {
 			case NIGHT -> "Nuit " + session.day();
 			case DAY -> "Jour " + session.day();
 			case ANNOUNCEMENTS -> "Annonces";
+			case FINISHED -> "Fin de partie";
 		};
 		String text = label + " — " + (seconds / 60) + ":" + String.format("%02d", seconds % 60)
 				+ (engine().paused() ? " (pause)" : engine().pauseRequested() ? " (pause à la fin des annonces)" : "");

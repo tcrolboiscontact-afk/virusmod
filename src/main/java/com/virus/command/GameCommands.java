@@ -2,6 +2,7 @@ package com.virus.command;
 
 import static com.virus.command.CommandSupport.*;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -9,6 +10,9 @@ import com.virus.core.VirusContext;
 import com.virus.game.GameEngine;
 import com.virus.game.GameSession;
 import com.virus.game.SessionPlayer;
+import com.virus.game.rules.ActionResult;
+import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -16,7 +20,9 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
 /**
- * Game commands. Players: {@code confirm}. Hosts: {@code game}, {@code skip}, {@code pause},
+ * Game commands. Players: {@code confirm} and the provisional role actions {@code vote}, {@code inject},
+ * {@code shoot} (replaced by items and interactions in later phases; the server validates role, phase and
+ * target, and answers only to the caller). Hosts: {@code game}, {@code skip}, {@code pause},
  * {@code resume}, {@code stop}. The host status never shows roles (ADR-004: no secret for hosts).
  */
 final class GameCommands {
@@ -41,6 +47,34 @@ final class GameCommands {
 			}
 			return outcome == GameEngine.RevealOutcome.CONFIRMED ? 1 : 0;
 		});
+	}
+
+	/** Terrorists' infection vote, first night only. */
+	LiteralArgumentBuilder<CommandSourceStack> vote() {
+		return action("vote", (player, number) -> engine().voteInfection(player, number));
+	}
+
+	/** Terrorists' antidote syringe, once per game, by day. */
+	LiteralArgumentBuilder<CommandSourceStack> inject() {
+		return action("inject", (player, number) -> engine().inject(player, number));
+	}
+
+	/** Terrorist pistol or Vigilante revolver, by day. */
+	LiteralArgumentBuilder<CommandSourceStack> shoot() {
+		return action("shoot", (player, number) -> engine().shoot(player, number));
+	}
+
+	private LiteralArgumentBuilder<CommandSourceStack> action(String name, BiFunction<UUID, Integer, ActionResult> handler) {
+		return Commands.literal(name).then(Commands.argument("number", IntegerArgumentType.integer(1)).executes(ctx -> {
+			ActionResult result = handler.apply(ctx.getSource().getPlayerOrException().getUUID(),
+					IntegerArgumentType.getInteger(ctx, "number"));
+			if (result.success()) {
+				colored(ctx.getSource(), result.message(), ChatFormatting.GREEN);
+				return 1;
+			}
+			ctx.getSource().sendFailure(Component.literal(result.message()));
+			return 0;
+		}));
 	}
 
 	LiteralArgumentBuilder<CommandSourceStack> status() {

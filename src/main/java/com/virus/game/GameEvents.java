@@ -24,6 +24,24 @@ public final class GameEvents {
 	public record GameFinishedEvent(UUID sessionId, String reason) implements GameEvent {
 	}
 
+	/** A victory (or draw) was reached; the final screen lasts 15 s before {@link GameFinishedEvent}. */
+	public record GameEndedEvent(UUID sessionId, com.virus.game.rules.VictoryResult result) implements GameEvent {
+	}
+
+	/** @param cause public cause; the role in the announcement hides the antibody status */
+	public record PlayerEliminatedEvent(UUID sessionId, UUID playerId, com.virus.game.rules.EliminationCause cause) implements GameEvent {
+	}
+
+	/** Public lines to show to every member of the game (announcements). */
+	public record PublicAnnouncementEvent(UUID sessionId, java.util.List<String> lines) implements GameEvent {
+	}
+
+	/**
+	 * Private message for some players only (e.g. the terrorists' infection vote). Never broadcast.
+	 */
+	public record PrivateNoticeEvent(UUID sessionId, java.util.List<UUID> recipients, String text) implements GameEvent {
+	}
+
 	public record GamePhaseChangedEvent(UUID sessionId, GamePhase from, GamePhase to, int day) implements GameEvent {
 	}
 

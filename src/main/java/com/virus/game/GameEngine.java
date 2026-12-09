@@ -3,10 +3,17 @@ package com.virus.game;
 import com.virus.core.VirusLog;
 import com.virus.core.event.EventBus;
 import com.virus.game.GameEvents.*;
+import com.virus.game.rules.ActionResult;
+import com.virus.game.rules.EliminationCause;
+import com.virus.game.rules.RulesEngine;
+import com.virus.game.rules.VictoryResult;
+import com.virus.game.rules.Winner;
 import com.virus.lobby.LaunchPlan;
 import com.virus.lobby.LobbyMember;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 import java.util.UUID;
 import org.slf4j.Logger;
 
@@ -15,7 +22,7 @@ import org.slf4j.Logger;
  * {@link GameClock}, pause, reveal confirmations, connections and the host stop. Server thread only.
  *
  * <p>Sequence (GAME_FLOW): REVEAL → INTRODUCTION → NIGHT 1 → DAY 1 → ANNOUNCEMENTS 1 → NIGHT 2 → …
- * Infection, eliminations and victories arrive in roadmap phase 4.
+ * Infection, eliminations and victories are delegated to {@link RulesEngine}.
  */
 public final class GameEngine {
 	private static final Logger LOGGER = VirusLog.get("game");
@@ -23,14 +30,25 @@ public final class GameEngine {
 	private final EventBus events;
 	private final GameClock clock;
 	private final RoleAssignmentService roles;
+	private final Random random;
+	private final RulesEngine.ReinfectionPolicy reinfection;
 
 	private GameSession session;
+	private RulesEngine rules;
 	private boolean pauseRequested;
 
-	public GameEngine(EventBus events, TimeSource time, RoleAssignmentService roles) {
+	public GameEngine(EventBus events, TimeSource time, RoleAssignmentService roles, Random random,
+			RulesEngine.ReinfectionPolicy reinfection) {
 		this.events = events;
 		this.clock = new GameClock(time);
 		this.roles = roles;
+		this.random = random;
+		this.reinfection = reinfection;
+	}
+
+	/** Rules of the running game. */
+	public Optional<RulesEngine> rules() {
+		return Optional.ofNullable(session == null ? null : rules);
 	}
 
 	public Optional<GameSession> session() {
@@ -60,6 +78,7 @@ public final class GameEngine {
 		}
 		List<SessionPlayer> players = roles.assign(plan.participants(), plan.bedrooms());
 		session = new GameSession(UUID.randomUUID(), settings, players, plan.spectators().stream().map(LobbyMember::id).toList());
+		rules = new RulesEngine(session, random, reinfection);
 		pauseRequested = false;
 		if (clock.paused()) {
 			clock.resume();
@@ -95,6 +114,7 @@ public final class GameEngine {
 			case NIGHT -> enter(GamePhase.DAY, day, carryMillis);
 			case DAY -> enter(GamePhase.ANNOUNCEMENTS, day, carryMillis);
 			case ANNOUNCEMENTS -> enter(GamePhase.NIGHT, day + 1, carryMillis);
+			case FINISHED -> stop("fin de partie");
 		}
 	}
 
@@ -114,8 +134,27 @@ public final class GameEngine {
 		events.post(new GamePhaseChangedEvent(session.id(), from, target, day));
 		switch (target) {
 			case NIGHT -> events.post(new NightStartedEvent(session.id(), day));
-			case DAY -> events.post(new DayStartedEvent(session.id(), day));
-			case ANNOUNCEMENTS -> events.post(new AnnouncementStartedEvent(session.id(), day));
+			case DAY -> {
+				events.post(new DayStartedEvent(session.id(), day));
+				if (from == GamePhase.NIGHT && day == 1) {
+					rules.resolveInfectionVote();
+				}
+				// GAME_RULES §10: propagations, then virus deaths, then victories.
+				RulesEngine.Outcome outcome = rules.onDayStart(day);
+				announceEliminations(outcome.eliminations(), "Début du jour " + day + " :");
+				if (apply(outcome)) {
+					return;
+				}
+			}
+			case ANNOUNCEMENTS -> {
+				events.post(new AnnouncementStartedEvent(session.id(), day));
+				List<RulesEngine.Elimination> shots = rules.eliminations().stream()
+						.filter(e -> e.day() == day && e.cause() != EliminationCause.VIRUS).toList();
+				announceEliminations(shots, "Annonces du jour " + day + " :");
+				if (shots.isEmpty()) {
+					events.post(new PublicAnnouncementEvent(session.id(), List.of("Annonces du jour " + day + " : aucune élimination par balle.")));
+				}
+			}
 			default -> {
 			}
 		}
@@ -125,6 +164,103 @@ public final class GameEngine {
 			clock.pause();
 			events.post(new GamePausedEvent(session.id()));
 		}
+	}
+
+	// ----------------------------------------------------------------- rules
+
+	private void announceEliminations(List<RulesEngine.Elimination> eliminations, String header) {
+		if (eliminations.isEmpty()) {
+			return;
+		}
+		List<String> lines = new ArrayList<>();
+		lines.add(header);
+		for (RulesEngine.Elimination elimination : eliminations) {
+			session.player(elimination.playerId()).ifPresent(player -> lines.add("n° " + player.number() + " " + player.name()
+					+ " (" + player.publicRoleName() + ") — " + elimination.cause().publicText()));
+		}
+		events.post(new PublicAnnouncementEvent(session.id(), lines));
+	}
+
+	/**
+	 * Publishes eliminations and ends the game on a victory.
+	 *
+	 * @return true when the game ended
+	 */
+	private boolean apply(RulesEngine.Outcome outcome) {
+		for (RulesEngine.Elimination elimination : outcome.eliminations()) {
+			events.post(new PlayerEliminatedEvent(session.id(), elimination.playerId(), elimination.cause()));
+		}
+		if (outcome.victory().isEmpty()) {
+			return false;
+		}
+		end(outcome.victory().get());
+		return true;
+	}
+
+	/** GAME_FLOW §9: first victory ends the game at once; final reveal, then the 15 s final screen. */
+	private void end(VictoryResult result) {
+		List<String> lines = new ArrayList<>();
+		if (result.draw()) {
+			lines.add("Fin de partie : match nul.");
+		} else {
+			lines.add("Fin de partie — victoire : " + String.join(", ",
+					result.winners().stream().sorted().map(Winner::displayName).toList()) + ".");
+		}
+		lines.add("Révélation finale :");
+		for (SessionPlayer player : session.circle()) {
+			lines.add("n° " + player.number() + " " + player.name() + " : " + player.role().displayName()
+					+ (player.antibodyCarrier() ? " (porteur d'anticorps)" : "") + (player.alive() ? "" : " — mort"));
+		}
+		events.post(new GameEndedEvent(session.id(), result));
+		events.post(new PublicAnnouncementEvent(session.id(), lines));
+		if (clock.paused()) {
+			clock.resume();
+		}
+		pauseRequested = false;
+		GamePhase from = session.phase();
+		session.setPhase(GamePhase.FINISHED, session.day());
+		clock.startPhaseWithCarry(GameSettings.FINAL_SCREEN_MILLIS, 0);
+		events.post(new GamePhaseChangedEvent(session.id(), from, GamePhase.FINISHED, session.day()));
+	}
+
+	private Optional<String> actionRefusal() {
+		if (session == null) {
+			return Optional.of("Aucune partie en cours.");
+		}
+		if (clock.paused()) {
+			return Optional.of("La partie est en pause.");
+		}
+		return Optional.empty();
+	}
+
+	/** Terrorist infection vote (night 1). Both terrorists are told the current choices. */
+	public ActionResult voteInfection(UUID playerId, int targetNumber) {
+		Optional<String> refusal = actionRefusal();
+		if (refusal.isPresent()) {
+			return ActionResult.refused(refusal.get());
+		}
+		ActionResult result = rules.voteInfection(playerId, targetNumber, session.phase(), session.day());
+		if (result.success()) {
+			events.post(new PrivateNoticeEvent(session.id(), rules.terrorists(), "[Terroristes] " + result.message()));
+		}
+		return result;
+	}
+
+	public ActionResult inject(UUID playerId, int targetNumber) {
+		Optional<String> refusal = actionRefusal();
+		return refusal.map(ActionResult::refused).orElseGet(() -> rules.inject(playerId, targetNumber, session.phase()));
+	}
+
+	public ActionResult shoot(UUID playerId, int targetNumber) {
+		Optional<String> refusal = actionRefusal();
+		if (refusal.isPresent()) {
+			return ActionResult.refused(refusal.get());
+		}
+		RulesEngine.ActionOutcome outcome = rules.shoot(playerId, targetNumber, session.phase(), session.day());
+		if (outcome.result().success()) {
+			apply(outcome.outcome());
+		}
+		return outcome.result();
 	}
 
 	/** GAME_FLOW §3: a player confirms the reveal once the minimum reading time has passed. */
@@ -165,6 +301,9 @@ public final class GameEngine {
 		if (clock.paused() || pauseRequested) {
 			return PauseOutcome.ALREADY_PAUSED;
 		}
+		if (session.phase() == GamePhase.FINISHED) {
+			return PauseOutcome.NO_GAME;
+		}
 		if (session.phase() == GamePhase.ANNOUNCEMENTS) {
 			pauseRequested = true;
 			return PauseOutcome.DEFERRED;
@@ -202,6 +341,7 @@ public final class GameEngine {
 		LOGGER.info("Game {} finished: {}", id, reason);
 		events.post(new GameFinishedEvent(id, reason));
 		session = null;
+		rules = null;
 		pauseRequested = false;
 		if (clock.paused()) {
 			clock.resume();

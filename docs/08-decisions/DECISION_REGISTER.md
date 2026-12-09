@@ -73,5 +73,10 @@
 - Partie de test à moins de 8 joueurs : rôles dans l'ordre terroriste, citoyen, chercheur, journaliste, justicier, terroriste, chercheur, citoyen.
 - En fin de partie, tout le monde passe en mode aventure.
 
+## Points de la phase 4 en attente de Tim (TO_VERIFY)
+- Réinfection d'un joueur dont l'infection est encore active : ignorée provisoirement (voir `GAME_RULES.md` §5).
+- Victoire du Justicier : provisoirement, il doit avoir tué lui-même les deux terroristes.
+- Tir sur soi-même : refusé provisoirement (terroriste et Justicier).
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.
