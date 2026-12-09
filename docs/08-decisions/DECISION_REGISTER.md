@@ -73,5 +73,10 @@
 - Partie de test à moins de 8 joueurs : rôles dans l'ordre terroriste, citoyen, chercheur, journaliste, justicier, terroriste, chercheur, citoyen.
 - En fin de partie, tout le monde passe en mode aventure.
 
+## Décisions du 2026-12-09 (phase 4, Tim)
+- Réinfection d'un joueur dont l'infection est encore active : ignorée ; après un antidote, la réinfection est possible et réinitialise le compte à rebours.
+- Victoire du Justicier : il doit avoir tué lui-même les deux terroristes, et être vivant.
+- Tir sur soi-même : refusé, pour le terroriste comme pour le Justicier.
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.

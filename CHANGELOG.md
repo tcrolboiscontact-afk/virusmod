@@ -3,6 +3,14 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 4 — Règles centrales
+- Moteur de règles `RulesEngine` indépendant de Minecraft : vote d'infection de la nuit 1, propagation circulaire, morts à J+2, antidote, porteur d'anticorps, réinfection.
+- Pistolet des terroristes (une balle), seringue (une utilisation), revolver du Justicier (une balle par jour, suicide sur un innocent), Fanatique.
+- Conditions de victoire (terroristes, citoyens, Justicier, Fanatique, match nul) ; fin immédiate, révélation finale et écran final de 15 s.
+- Annonces publiques (morts du virus au début du jour, tirs à la fin de la journée), messages privés des terroristes, éliminés en spectateur.
+- Commandes provisoires `/virus vote|inject|shoot <numéro>`.
+- 23 nouveaux tests (125 au total).
+
 ### Phase 3 — Session, joueurs et phases
 - Session unique : rôles (tableau fixe), porteur d'anticorps secret, numéros aléatoires, chambres.
 - GameClock en temps réel avec pause ; phases révélation, introduction, nuit, jour, annonces.

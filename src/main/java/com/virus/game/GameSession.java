@@ -69,6 +69,25 @@ public final class GameSession {
 		}
 	}
 
+	/** Players ordered by their public number (the infection circle). */
+	public java.util.List<SessionPlayer> circle() {
+		return players.values().stream().sorted(java.util.Comparator.comparingInt(SessionPlayer::number)).toList();
+	}
+
+	public Optional<SessionPlayer> playerByNumber(int number) {
+		return players.values().stream().filter(player -> player.number() == number).findFirst();
+	}
+
+	/** @return false when the player was already eliminated (eliminations are idempotent) */
+	public boolean eliminate(UUID playerId) {
+		SessionPlayer player = players.get(playerId);
+		if (player == null || !player.alive()) {
+			return false;
+		}
+		players.put(playerId, player.eliminated());
+		return true;
+	}
+
 	void update(SessionPlayer player) {
 		players.put(player.id(), player);
 	}

@@ -63,8 +63,11 @@ Le porteur ne meurt pas de son infection, mais la propagation continue à traver
 ### Réinfection
 Une nouvelle infection réinitialise le compte à rebours de mort du joueur. Les propagations antérieures restent actives.
 
+Précision tranchée par Tim le 2026-12-09 (phase 4) : une infection reçue par un joueur dont l'infection actuelle est encore active (non traitée, mort non encore survenue) est ignorée. Sans cette précision, la propagation revenant vers le joueur d'origine réinitialiserait son compte à rebours indéfiniment et personne ne mourrait du virus. Un joueur traité par l'antidote peut, lui, être réinfecté, ce qui réinitialise son compte à rebours.
+
 ## 6. Éliminations
 - Une élimination est centralisée côté serveur.
+- Un joueur ne peut pas se viser lui-même avec une arme (terroriste comme Justicier).
 - Un joueur éliminé ne peut pas être éliminé une seconde fois.
 - Ses capacités et ressources de rôle sont désactivées.
 - Ses propagations déjà déclenchées restent actives.
@@ -85,7 +88,7 @@ Une victoire d'équipe compte aussi pour les membres morts de l'équipe.
 
 - Terroristes : au moins un terroriste vivant et tous les autres joueurs morts, à l'exception du porteur d'anticorps.
 - Citoyens (citoyens ordinaires, porteur, chercheurs et journaliste) : victoire immédiate lorsque le vaccin est terminé (voir `ROLES_SPECIFICATION.md` §3) ; victoire également lorsque les deux terroristes sont éliminés.
-- Justicier : éliminer les deux terroristes et être vivant au moment où sa condition est évaluée.
+- Justicier : éliminer lui-même les deux terroristes et être vivant au moment où sa condition est évaluée (précision du 2026-12-09).
 - Fanatique : être tué par le tir d'un autre joueur (terroriste ou Justicier) ; la partie s'arrête alors immédiatement. Mourir du virus ne valide pas son objectif.
 
 Le match nul est exceptionnel et ne peut être déclaré que lorsque toutes les victoires encore possibles sont devenues impossibles.
@@ -119,3 +122,14 @@ Voir `VOICE_AND_COMMUNICATION.md`.
 - Arbitrage des actions simultanées : §10.
 - Mini-jeu scientifique : voir `ROLES_SPECIFICATION.md` §3.
 - Vocal pendant une pause : coupé (voir `GAME_FLOW.md` §12).
+
+## 12. Implémentation (phase 4)
+Le moteur de règles (`com.virus.game.rules.RulesEngine`) applique les §5 à §7 et §10, sans dépendance à Minecraft :
+- Vote d'infection pendant la nuit 1 uniquement, un vote modifiable par terroriste vivant, visible des deux terroristes. Résolution à la fin de la nuit : même cible ou un seul vote, cette cible ; deux cibles différentes, tirage entre les deux ; aucun vote, tirage parmi les vivants.
+- Début de chaque jour, dans l'ordre : propagations des infections créées la veille, morts dues au virus (annoncées au début du jour), évaluation des victoires. Renouvellement de la balle du Justicier.
+- Seringue, pistolet et revolver utilisables de jour uniquement. Une cible déjà morte est refusée sans consommer la ressource.
+- Éliminations centralisées et idempotentes (`GameSession.eliminate`). Les éliminations par balle sont annoncées pendant les annonces de fin de journée.
+- Une victoire met fin à la partie : annonce des vainqueurs, révélation finale (le porteur y apparaît), écran final de 15 s, puis retour au lobby.
+- Le vaccin (phase 5) appellera `RulesEngine.vaccineCompleted()`.
+
+Provisoire, en attendant les objets et interactions des phases 5 et 6 : commandes joueur `/virus vote <n>`, `/virus inject <n>` et `/virus shoot <n>`, sans contrôle de distance. Les corps des victimes de tir sont reportés à la phase 6.
