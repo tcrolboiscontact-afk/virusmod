@@ -31,7 +31,9 @@
 - [ ] Prototyper le rendu des interfaces personnalisées.
 - [ ] Définir les ressources graphiques et sonores.
 - [x] Créer la validation de configuration YAML (fichiers serveur, gameplay, lobby, communication, persistance).
-- [ ] Créer la validation de carte.
+- [x] Créer la validation de carte (phase 2).
+- [ ] Adaptateurs de portes de mods, redstone et blocs décoratifs.
+- [ ] Statut des joueurs arrivés après le verrouillage du lobby.
 - [x] Mettre en place les tests unitaires (phase 1).
 - [ ] Mettre en place les tests d'intégration Fabric.
 
