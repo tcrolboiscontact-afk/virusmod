@@ -63,10 +63,11 @@ Le porteur ne meurt pas de son infection, mais la propagation continue à traver
 ### Réinfection
 Une nouvelle infection réinitialise le compte à rebours de mort du joueur. Les propagations antérieures restent actives.
 
-`TO_VERIFY` (phase 4) : appliquée à la lettre, cette règle empêche toute mort par le virus. La propagation revient vers le joueur d'origine (A infecte B le jour 2, B réinfecte A le jour 3), ce qui réinitialise son compte à rebours avant qu'il n'atteigne J+2. En attendant la décision de Tim, le moteur ignore une infection reçue par un joueur dont l'infection actuelle est encore active (non traitée, mort non encore survenue). Un joueur traité par l'antidote peut, lui, être réinfecté. Le comportement littéral reste disponible (`ReinfectionPolicy.ALWAYS`).
+Précision tranchée par Tim le 2026-12-09 (phase 4) : une infection reçue par un joueur dont l'infection actuelle est encore active (non traitée, mort non encore survenue) est ignorée. Sans cette précision, la propagation revenant vers le joueur d'origine réinitialiserait son compte à rebours indéfiniment et personne ne mourrait du virus. Un joueur traité par l'antidote peut, lui, être réinfecté, ce qui réinitialise son compte à rebours.
 
 ## 6. Éliminations
 - Une élimination est centralisée côté serveur.
+- Un joueur ne peut pas se viser lui-même avec une arme (terroriste comme Justicier).
 - Un joueur éliminé ne peut pas être éliminé une seconde fois.
 - Ses capacités et ressources de rôle sont désactivées.
 - Ses propagations déjà déclenchées restent actives.
@@ -87,7 +88,7 @@ Une victoire d'équipe compte aussi pour les membres morts de l'équipe.
 
 - Terroristes : au moins un terroriste vivant et tous les autres joueurs morts, à l'exception du porteur d'anticorps.
 - Citoyens (citoyens ordinaires, porteur, chercheurs et journaliste) : victoire immédiate lorsque le vaccin est terminé (voir `ROLES_SPECIFICATION.md` §3) ; victoire également lorsque les deux terroristes sont éliminés.
-- Justicier : éliminer les deux terroristes et être vivant au moment où sa condition est évaluée.
+- Justicier : éliminer lui-même les deux terroristes et être vivant au moment où sa condition est évaluée (précision du 2026-12-09).
 - Fanatique : être tué par le tir d'un autre joueur (terroriste ou Justicier) ; la partie s'arrête alors immédiatement. Mourir du virus ne valide pas son objectif.
 
 Le match nul est exceptionnel et ne peut être déclaré que lorsque toutes les victoires encore possibles sont devenues impossibles.

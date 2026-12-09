@@ -32,7 +32,7 @@ public final class RulesEngine {
 
 	/**
 	 * What a propagation does to a player whose current infection is still active (untreated).
-	 * See DECISION_REGISTER: chosen by the project owner.
+	 * IGNORE_WHILE_ACTIVE is the rule decided on 2026-12-09 (DECISION_REGISTER, phase 4); ALWAYS is kept for tests.
 	 */
 	public enum ReinfectionPolicy {
 		/** Absorbed: no new infection, no new countdown, no new propagation. */
