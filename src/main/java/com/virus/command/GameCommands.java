@@ -10,6 +10,8 @@ import com.virus.core.VirusContext;
 import com.virus.game.GameEngine;
 import com.virus.game.GameSession;
 import com.virus.game.SessionPlayer;
+import com.virus.integration.fabric.UiBridge;
+import com.virus.ui.MiniGameKind;
 import com.virus.game.rules.ActionResult;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -27,9 +29,11 @@ import net.minecraft.network.chat.Component;
  */
 final class GameCommands {
 	private final VirusContext context;
+	private final UiBridge ui;
 
-	GameCommands(VirusContext context) {
+	GameCommands(VirusContext context, UiBridge ui) {
 		this.context = context;
+		this.ui = ui;
 	}
 
 	private GameEngine engine() {
@@ -81,14 +85,28 @@ final class GameCommands {
 						engine().giveSample(ctx.getSource().getPlayerOrException().getUUID()))));
 	}
 
-	/** Researchers: analysis at a lab computer. */
+	/** Researchers: opens the analysis mini-game (same checks as the lab terminal). */
 	LiteralArgumentBuilder<CommandSourceStack> analyze() {
-		return simpleAction("analyze", player -> engine().analyze(player));
+		return Commands.literal("analyze").executes(ctx -> {
+			ui.startMiniGame(ctx.getSource().getPlayerOrException(), MiniGameKind.ANALYSIS);
+			return 1;
+		});
 	}
 
-	/** Researchers: DNA cloning at the cloning cell, the day after a positive analysis. */
+	/** Researchers: opens the cloning mini-game (same checks as the cloning cell terminal). */
 	LiteralArgumentBuilder<CommandSourceStack> cloneDna() {
-		return simpleAction("clone", player -> engine().cloneDna(player));
+		return Commands.literal("clone").executes(ctx -> {
+			ui.startMiniGame(ctx.getSource().getPlayerOrException(), MiniGameKind.CLONING);
+			return 1;
+		});
+	}
+
+	/** Hosts: technical administration screen. */
+	LiteralArgumentBuilder<CommandSourceStack> admin() {
+		return Commands.literal("admin").requires(VirusCommands.HOST).executes(ctx -> {
+			ui.openAdmin(ctx.getSource().getPlayerOrException());
+			return 1;
+		});
 	}
 
 	/** Journalist: private history of investigations. */

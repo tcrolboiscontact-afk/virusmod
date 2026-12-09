@@ -96,7 +96,7 @@ Le match nul est exceptionnel et ne peut être déclaré que lorsque toutes les 
 ## 8. Communication
 - Vocal de proximité : 16 blocs par défaut en journée.
 - Vocal désactivé pendant nuit, annonces et pause.
-- Téléphone toujours disponible pendant nuit et annonces.
+- Téléphone disponible tout le temps à partir de la première nuit (nuit, journée et annonces), sauf pendant une pause (décision du 2026-12-09).
 - Appels individuels uniquement.
 - Les spectateurs communiquent sur des canaux séparés.
 - Aucun échange entre vivants et spectateurs.

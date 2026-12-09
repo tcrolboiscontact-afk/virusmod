@@ -23,7 +23,8 @@ import org.slf4j.Logger;
 
 /**
  * Role mechanics of phase 5 (ROLES_SPECIFICATION §3, §4 and §7): medical terminal, journalist
- * investigation, researchers' DNA sample, analysis and cloning. Terrorists, Vigilante and Fanatic
+ * investigation, researchers' DNA sample, analysis and cloning (the last two complete when the
+ * player wins the mini-game, checked by the interface layer). Terrorists, Vigilante and Fanatic
  * live in {@link RulesEngine}. Server authority: every request is validated here (role, life,
  * phase, daily limits, distance). Results are private {@link Notice}s; nothing secret is logged.
  */
@@ -91,6 +92,11 @@ public final class RoleActions {
 
 	public List<String> history(UUID journalistId) {
 		return List.copyOf(history.getOrDefault(journalistId, List.of()));
+	}
+
+	/** True when the day's sample has already been taken. */
+	public boolean sampleTakenOn(int day) {
+		return sampleDay == day;
 	}
 
 	public boolean medicalUsed(UUID playerId) {
@@ -247,59 +253,79 @@ public final class RoleActions {
 		return Result.ok("Échantillon transmis.", List.of(Notice.to(other, "[Chercheurs] Vous avez reçu l'échantillon.")));
 	}
 
-	/** ROLES_SPECIFICATION §3: the day's analyst analyses the sample at a lab computer, once per day. */
-	public Result startAnalysis(UUID researcherId, long now) {
+	/**
+	 * ROLES_SPECIFICATION §3: why the researcher cannot analyse now, if anything. The analysis itself
+	 * is validated by the lab mini-game, then {@link #analyze} completes it.
+	 */
+	public Optional<String> analysisRefusal(UUID researcherId) {
 		if (aliveWithRole(researcherId, Role.RESEARCHER).isEmpty()) {
-			return Result.refused("Seuls les chercheurs vivants font des analyses.");
+			return Optional.of("Seuls les chercheurs vivants font des analyses.");
 		}
 		if (session.phase() != GamePhase.DAY) {
-			return Result.refused("Les analyses se font en journée.");
+			return Optional.of("Les analyses se font en journée.");
 		}
 		if (!analystOf(session.day()).map(researcherId::equals).orElse(false)) {
-			return Result.refused("Aujourd'hui, c'est l'autre chercheur qui fait l'analyse.");
+			return Optional.of("Aujourd'hui, c'est l'autre chercheur qui fait l'analyse.");
 		}
 		if (analysisDay == session.day()) {
-			return Result.refused("L'analyse du jour a déjà été faite.");
+			return Optional.of("L'analyse du jour a déjà été faite.");
 		}
 		if (sample == null || !sample.holderId().equals(researcherId)) {
-			return Result.refused("Vous n'avez pas d'échantillon à analyser.");
-		}
-		if (running.containsKey(researcherId)) {
-			return Result.refused("Une action est déjà en cours.");
+			return Optional.of("Vous n'avez pas d'échantillon à analyser.");
 		}
 		if (!world.nearTerminal(researcherId, TerminalType.LAB)) {
-			return Result.refused("Approchez-vous d'un ordinateur de laboratoire.");
+			return Optional.of("Approchez-vous d'un ordinateur de laboratoire.");
 		}
-		running.put(researcherId, new TimedAction(TimedAction.Kind.ANALYSIS, researcherId, sample.targetId(), now));
-		return Result.ok("Analyse en cours. Restez près de l'ordinateur.", List.of());
+		return Optional.empty();
+	}
+
+	/** Completes the analysis once the mini-game is won; every condition is checked again. */
+	public Result analyze(UUID researcherId) {
+		Optional<String> refusal = analysisRefusal(researcherId);
+		if (refusal.isPresent()) {
+			return Result.refused(refusal.get());
+		}
+		analysisDay = session.day();
+		SessionPlayer target = session.player(sample.targetId()).orElseThrow();
+		sample = null;
+		boolean positive = target.antibodyCarrier();
+		String text = "[Chercheurs] Analyse de l'ADN du n° " + target.number() + " " + target.name() + " : "
+				+ (positive ? "PRÉSENCE d'anticorps. Amenez ce joueur demain dans la cellule de clonage." : "absence d'anticorps.");
+		if (positive) {
+			positiveDay = session.day();
+			carrierFound = target.id();
+		}
+		return Result.ok("Analyse terminée.", List.of(new Notice(aliveResearchers(), text)));
 	}
 
 	/**
-	 * Vaccine §2: the day after a positive analysis, a researcher at the cloning cell terminal clones
-	 * the carrier's DNA while the carrier stands in the cell.
+	 * Vaccine §2: why the researcher cannot clone now, if anything. The day after a positive analysis,
+	 * a researcher at the cloning cell terminal clones the carrier's DNA while the carrier stands in the cell.
 	 */
-	public Result startCloning(UUID researcherId, long now) {
+	public Optional<String> cloningRefusal(UUID researcherId) {
 		if (aliveWithRole(researcherId, Role.RESEARCHER).isEmpty()) {
-			return Result.refused("Seuls les chercheurs vivants peuvent cloner l'ADN.");
+			return Optional.of("Seuls les chercheurs vivants peuvent cloner l'ADN.");
 		}
 		if (session.phase() != GamePhase.DAY) {
-			return Result.refused("Le clonage se fait en journée.");
+			return Optional.of("Le clonage se fait en journée.");
 		}
 		if (positiveDay == 0 || session.day() != positiveDay + 1) {
-			return Result.refused("Le clonage n'est possible que le lendemain d'une analyse positive.");
-		}
-		if (running.containsKey(researcherId)) {
-			return Result.refused("Une action est déjà en cours.");
+			return Optional.of("Le clonage n'est possible que le lendemain d'une analyse positive.");
 		}
 		if (!world.nearTerminal(researcherId, TerminalType.CLONING_CELL)) {
-			return Result.refused("Approchez-vous du terminal de la cellule de clonage.");
+			return Optional.of("Approchez-vous du terminal de la cellule de clonage.");
 		}
-		Optional<String> carrierProblem = carrierProblem();
-		if (carrierProblem.isPresent()) {
-			return Result.refused(carrierProblem.get());
+		return carrierProblem();
+	}
+
+	/** Completes the cloning once the mini-game is won: the vaccine is done. */
+	public Result cloneDna(UUID researcherId) {
+		Optional<String> refusal = cloningRefusal(researcherId);
+		if (refusal.isPresent()) {
+			return Result.refused(refusal.get());
 		}
-		running.put(researcherId, new TimedAction(TimedAction.Kind.CLONING, researcherId, carrierFound, now));
-		return Result.ok("Clonage en cours. Restez près du terminal, le porteur doit rester dans la cellule.", List.of());
+		LOGGER.info("Vaccine completed");
+		return new Result(ActionResult.ok("Vaccin terminé."), List.of(), true);
 	}
 
 	private Optional<String> carrierProblem() {
@@ -349,25 +375,14 @@ public final class RoleActions {
 		if (!actor.get().connected()) {
 			return Optional.of("déconnexion.");
 		}
-		return switch (action.kind()) {
-			case INVESTIGATION -> !world.nearTerminal(action.actorId(), TerminalType.JOURNALIST) ? Optional.of("vous vous êtes éloigné du terminal.")
-					: !alive(action.targetId()) ? Optional.of("la cible n'est plus en vie.") : Optional.empty();
-			case ANALYSIS -> !world.nearTerminal(action.actorId(), TerminalType.LAB) ? Optional.of("vous vous êtes éloigné de l'ordinateur.")
-					: sample == null || !sample.holderId().equals(action.actorId()) ? Optional.of("l'échantillon n'est plus disponible.") : Optional.empty();
-			case CLONING -> !world.nearTerminal(action.actorId(), TerminalType.CLONING_CELL) ? Optional.of("vous vous êtes éloigné du terminal.")
-					: carrierProblem().map(String::toLowerCase);
-		};
+		if (!world.nearTerminal(action.actorId(), TerminalType.JOURNALIST)) {
+			return Optional.of("vous vous êtes éloigné du terminal.");
+		}
+		return alive(action.targetId()) ? Optional.empty() : Optional.of("la cible n'est plus en vie.");
 	}
 
 	private Result complete(TimedAction action) {
-		return switch (action.kind()) {
-			case INVESTIGATION -> completeInvestigation(action);
-			case ANALYSIS -> completeAnalysis(action);
-			case CLONING -> {
-				LOGGER.info("Vaccine completed");
-				yield new Result(ActionResult.ok("Vaccin terminé."), List.of(), true);
-			}
-		};
+		return completeInvestigation(action);
 	}
 
 	private Result completeInvestigation(TimedAction action) {
@@ -377,20 +392,6 @@ public final class RoleActions {
 		String line = "Jour " + session.day() + " — n° " + target.number() + " " + target.name() + " : " + target.publicRoleName();
 		history.computeIfAbsent(action.actorId(), id -> new ArrayList<>()).add(line);
 		return Result.ok("Enquête terminée.", List.of(Notice.to(action.actorId(), "[Enquête] " + line)));
-	}
-
-	private Result completeAnalysis(TimedAction action) {
-		analysisDay = session.day();
-		SessionPlayer target = session.player(sample.targetId()).orElseThrow();
-		sample = null;
-		boolean positive = target.antibodyCarrier();
-		String text = "[Chercheurs] Analyse de l'ADN du n° " + target.number() + " " + target.name() + " : "
-				+ (positive ? "PRÉSENCE d'anticorps. Amenez ce joueur demain dans la cellule de clonage." : "absence d'anticorps.");
-		if (positive) {
-			positiveDay = session.day();
-			carrierFound = target.id();
-		}
-		return Result.ok("Analyse terminée.", List.of(new Notice(aliveResearchers(), text)));
 	}
 
 	// ----------------------------------------------------------------- phase hooks

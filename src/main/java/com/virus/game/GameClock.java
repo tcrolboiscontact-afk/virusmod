@@ -50,6 +50,11 @@ public final class GameClock {
 		return elapsedMillis;
 	}
 
+	/** Length of the current phase. */
+	public long durationMillis() {
+		return durationMillis;
+	}
+
 	public long remainingMillis() {
 		return Math.max(0, durationMillis - elapsedMillis);
 	}

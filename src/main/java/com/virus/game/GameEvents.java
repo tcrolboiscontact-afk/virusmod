@@ -28,6 +28,10 @@ public final class GameEvents {
 	public record GameEndedEvent(UUID sessionId, com.virus.game.rules.VictoryResult result) implements GameEvent {
 	}
 
+	/** Final screen content: winners and the final reveal of every role (GAME_RULES §9). */
+	public record FinalRevealEvent(UUID sessionId, java.util.List<String> lines) implements GameEvent {
+	}
+
 	/** @param cause public cause; the role in the announcement hides the antibody status */
 	public record PlayerEliminatedEvent(UUID sessionId, UUID playerId, com.virus.game.rules.EliminationCause cause) implements GameEvent {
 	}

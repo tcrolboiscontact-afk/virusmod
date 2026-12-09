@@ -98,6 +98,11 @@ public final class RulesEngine {
 		return !pistolUsed.contains(terroristId);
 	}
 
+	/** True when the Vigilante has not fired yet on {@code day}. */
+	public boolean hasVigilanteBullet(UUID vigilanteId, int day) {
+		return vigilanteShotDay.getOrDefault(vigilanteId, -1) != day;
+	}
+
 	public boolean hasSyringe(UUID terroristId) {
 		return !syringeUsed.contains(terroristId);
 	}

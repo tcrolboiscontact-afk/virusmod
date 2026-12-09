@@ -54,6 +54,7 @@ Si les chambres sont insuffisantes ou la configuration critique invalide, le lan
 - Durée par défaut : 6 minutes.
 - Sortie manuelle des chambres.
 - Vocal de proximité activé.
+- Téléphones disponibles (décision du 2026-12-09 : tout le temps sauf pause).
 - Capacités quotidiennes renouvelées selon chaque rôle.
 - Les capacités autorisées peuvent être utilisées à tout moment en journée.
 - Les joueurs déconnectés restent dans la simulation.

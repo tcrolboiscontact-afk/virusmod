@@ -260,7 +260,7 @@ public final class GameEngine {
 					+ (player.antibodyCarrier() ? " (porteur d'anticorps)" : "") + (player.alive() ? "" : " — mort"));
 		}
 		events.post(new GameEndedEvent(session.id(), result));
-		events.post(new PublicAnnouncementEvent(session.id(), lines));
+		events.post(new FinalRevealEvent(session.id(), lines));
 		if (clock.paused()) {
 			clock.resume();
 		}
@@ -329,12 +329,41 @@ public final class GameEngine {
 		return roleAction(() -> roleActions.giveSample(playerId, time.nowMillis()));
 	}
 
-	public ActionResult analyze(UUID playerId) {
-		return roleAction(() -> roleActions.startAnalysis(playerId, time.nowMillis()));
+	/** Checked before the lab mini-game opens. */
+	public ActionResult prepareAnalysis(UUID playerId) {
+		return refusalOrOk(() -> roleActions.analysisRefusal(playerId));
 	}
 
+	/** Called once the lab mini-game is won. */
+	public ActionResult analyze(UUID playerId) {
+		return roleAction(() -> roleActions.analyze(playerId));
+	}
+
+	/** Checked before the cloning mini-game opens. */
+	public ActionResult prepareCloning(UUID playerId) {
+		return refusalOrOk(() -> roleActions.cloningRefusal(playerId));
+	}
+
+	/** Called once the cloning mini-game is won: completes the vaccine. */
 	public ActionResult cloneDna(UUID playerId) {
-		return roleAction(() -> roleActions.startCloning(playerId, time.nowMillis()));
+		Optional<String> refusal = actionRefusal();
+		if (refusal.isPresent()) {
+			return ActionResult.refused(refusal.get());
+		}
+		RoleActions.Result result = roleActions.cloneDna(playerId);
+		notify(result.notices());
+		if (result.vaccineCompleted()) {
+			apply(rules.vaccineCompleted());
+		}
+		return result.result();
+	}
+
+	private ActionResult refusalOrOk(java.util.function.Supplier<Optional<String>> check) {
+		Optional<String> refusal = actionRefusal();
+		if (refusal.isEmpty()) {
+			refusal = check.get();
+		}
+		return refusal.map(ActionResult::refused).orElseGet(() -> ActionResult.ok(""));
 	}
 
 	private ActionResult roleAction(java.util.function.Supplier<RoleActions.Result> action) {

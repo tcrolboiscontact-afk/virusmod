@@ -6,6 +6,9 @@ import com.virus.core.VirusContext;
 import com.virus.integration.fabric.FabricPlatform;
 import com.virus.integration.fabric.GameWorldAdapter;
 import com.virus.integration.fabric.MapDebugRenderer;
+import com.virus.integration.fabric.RoleItems;
+import com.virus.integration.fabric.UiBridge;
+import com.virus.integration.fabric.network.VirusPayloads;
 import com.virus.lobby.LobbyService;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -13,11 +16,14 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.GameType;
 
@@ -31,9 +37,14 @@ public final class VirusMod implements ModInitializer {
 				FabricLoader.getInstance().getConfigDir().resolve(FabricPlatform.MOD_ID));
 		MapDebugRenderer debug = new MapDebugRenderer(context.map());
 		GameWorldAdapter world = new GameWorldAdapter(context);
+		UiBridge ui = new UiBridge(context, world);
+		RoleItems items = new RoleItems(context, world);
+		world.bind(ui, items);
+		VirusPayloads.register();
+		ui.registerReceivers();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-				VirusCommands.register(dispatcher, context, debug));
+				VirusCommands.register(dispatcher, context, debug, ui));
 		ServerLifecycleEvents.SERVER_STARTED.register(world::attach);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			// Memory mode: a stop ends the game (GAME_FLOW §11). Recovery arrives with SQLite in phase 8.
@@ -69,8 +80,17 @@ public final class VirusMod implements ModInitializer {
 			if (level instanceof ServerLevel serverLevel && world.isLockedDoor(serverLevel, hit.getBlockPos())) {
 				return InteractionResult.FAIL;
 			}
+			// Terminals (phase 6): right click on the block of a terminal marker.
+			if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
+					&& hand == InteractionHand.MAIN_HAND) {
+				return ui.onUseBlock(serverPlayer, serverLevel, hit.getBlockPos());
+			}
 			return InteractionResult.PASS;
 		});
+		// Role items (pistol, revolver, syringe, vial, sample).
+		UseItemCallback.EVENT.register((player, level, hand) -> items.onUseItem(player, player.getItemInHand(hand)));
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
+				hand == InteractionHand.MAIN_HAND ? items.onUseEntity(player, player.getItemInHand(hand), entity) : InteractionResult.PASS);
 		// GAME_RULES §6: no vanilla damage during a game.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer player && world.isProtected(player.getUUID())));
