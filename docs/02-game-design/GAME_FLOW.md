@@ -113,6 +113,6 @@ Même séquence que la première nuit, sans nouveau vote d'infection terroriste.
 - Pause : `/virus pause` et `/virus resume` (hôte) gèlent l'horloge ; pendant les annonces, la pause attend leur fin. Le gel des déplacements, capacités et communications viendra avec ces systèmes.
 - Connexions : un participant déconnecté reste dans la partie ; à son retour il retrouve tout (révélation renvoyée si besoin, retour en chambre la nuit). Toute autre personne devient spectateur.
 - Pendant la partie : mode aventure, aucun dégât vanilla, pas de faim ; chronomètre en barre d'action ; titres à chaque phase.
-- `/virus stop` (hôte) termine la partie sans vainqueur : nettoyage (inventaire, santé, faim, effets, XP), retour au point de rassemblement, mode de jeu précédent restauré, lobby rouvert. Un arrêt du serveur termine aussi la partie (mode mémoire).
+- `/virus stop` (hôte) termine la partie sans vainqueur : nettoyage (inventaire, santé, faim, effets, XP), retour au point de rassemblement, tout le monde en mode aventure, lobby rouvert. Un arrêt du serveur termine aussi la partie (mode mémoire).
 - `/virus game` (hôte) : phase, temps restant, joueurs et connexions, sans aucun rôle.
 - Infection, éliminations et victoires : phase 4.

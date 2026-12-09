@@ -65,5 +65,13 @@
 - Joueur arrivé après le verrouillage du lobby : spectateur.
 - Option de test pour lancer à moins de 8 joueurs : conservée (désactivée par défaut).
 
+## Décisions du 2026-12-09 (phase 3, Tim)
+- Pendant la partie, les joueurs sont en mode aventure.
+- Au lancement, tout le monde est téléporté au point de rassemblement pour la révélation et l'introduction.
+- `/virus stop` (hôte) est conservé : fin sans vainqueur, nettoyage, retour au lobby.
+- Un joueur qui se reconnecte la nuit est remis dans sa chambre.
+- Partie de test à moins de 8 joueurs : rôles dans l'ordre terroriste, citoyen, chercheur, journaliste, justicier, terroriste, chercheur, citoyen.
+- En fin de partie, tout le monde passe en mode aventure.
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.

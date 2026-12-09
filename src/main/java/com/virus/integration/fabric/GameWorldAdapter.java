@@ -13,9 +13,8 @@ import com.virus.lobby.LobbyMember;
 import com.virus.map.MapDefinition;
 import com.virus.map.MapLocation;
 import com.virus.map.MapPosition;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -43,7 +42,8 @@ public final class GameWorldAdapter {
 	private static final Logger LOGGER = VirusLog.get("world");
 
 	private final VirusContext context;
-	private final Map<UUID, GameType> previousGameModes = new HashMap<>();
+	/** Players and spectators of the current game, to reset when it ends. */
+	private final Set<UUID> members = new HashSet<>();
 	private MinecraftServer server;
 	private int ticks;
 
@@ -84,7 +84,7 @@ public final class GameWorldAdapter {
 		GameSession session = engine().session().orElseThrow();
 		for (SessionPlayer player : session.players()) {
 			online(player.id()).ifPresent(serverPlayer -> {
-				previousGameModes.put(player.id(), serverPlayer.gameMode.getGameModeForPlayer());
+				members.add(player.id());
 				resetPlayer(serverPlayer);
 				serverPlayer.setGameMode(GameType.ADVENTURE);
 				teleportToGathering(serverPlayer);
@@ -93,7 +93,7 @@ public final class GameWorldAdapter {
 		}
 		for (UUID spectator : session.spectators()) {
 			online(spectator).ifPresent(serverPlayer -> {
-				previousGameModes.put(spectator, serverPlayer.gameMode.getGameModeForPlayer());
+				members.add(spectator);
 				serverPlayer.setGameMode(GameType.SPECTATOR);
 				teleportToGathering(serverPlayer);
 			});
@@ -114,14 +114,14 @@ public final class GameWorldAdapter {
 	private void onGameFinished(GameFinishedEvent event) {
 		List<ServerPlayer> players = server == null ? List.of() : server.getPlayerList().getPlayers();
 		for (ServerPlayer player : players) {
-			GameType previous = previousGameModes.remove(player.getUUID());
-			if (previous != null) {
+			if (members.remove(player.getUUID())) {
 				resetPlayer(player);
-				player.setGameMode(previous);
+				// Decision 2026-12-09: everyone returns to adventure mode after a game.
+				player.setGameMode(GameType.ADVENTURE);
 				teleportToGathering(player);
 			}
 		}
-		previousGameModes.clear();
+		members.clear();
 		context.lobby().reopen(players.stream()
 				.map(player -> new LobbyMember(player.getUUID(), player.getName().getString(), false, 0)).toList());
 		broadcastAll("Partie terminée (" + event.reason() + "). Retour au lobby.");
@@ -211,7 +211,7 @@ public final class GameWorldAdapter {
 		if (session == null) {
 			return;
 		}
-		previousGameModes.putIfAbsent(player.getUUID(), GameType.SURVIVAL);
+		members.add(player.getUUID());
 		if (outcome == GameEngine.ConnectionOutcome.SPECTATOR) {
 			player.setGameMode(GameType.SPECTATOR);
 			player.sendSystemMessage(Component.literal("[VIRUS] Une partie est en cours : vous la suivez en spectateur."));
