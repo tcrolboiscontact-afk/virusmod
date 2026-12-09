@@ -52,6 +52,11 @@
 - Téléphone actif à partir de la première nuit ; numéros publics.
 - Mod requis côté client et serveur.
 
+## Décisions techniques du 2026-12-09 (phase 1, Tim)
+- Cible Minecraft maintenue à 26.2 malgré la sortie de 26.3 et 26.4.
+- Versions figées : voir `docs/03-technical/COMPATIBILITY_MATRIX.md`.
+- Parseur YAML : SnakeYAML Engine.
+- Introduction publique : pas de borne haute pour l'instant (0 = passée).
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
-- Versions exactes Minecraft 26.2, Fabric Loader, Fabric API, Loom, Gradle et Java 25 : à figer au démarrage du socle.
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.

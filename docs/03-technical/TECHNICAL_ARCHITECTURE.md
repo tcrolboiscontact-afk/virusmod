@@ -10,7 +10,7 @@
 - Java 25.
 - Gradle et Fabric Loom (versions figées dans `COMPATIBILITY_MATRIX.md`).
 - SQLite JDBC facultatif.
-- YAML pour configuration (parseur proposé : SnakeYAML Engine).
+- YAML pour configuration (parseur : SnakeYAML Engine, confirmé le 2026-12-09).
 - Simple Voice Chat obligatoire pour une partie complète.
 
 Le projet est indépendant de l'ancien modpack Fabric 1.20.1.

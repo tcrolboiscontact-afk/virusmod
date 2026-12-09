@@ -8,8 +8,8 @@
 - [x] Définir les dépendances et versions exactes dans un document de compatibilité.
 - [x] Créer un prototype technique minimal Fabric (phase 1).
 - [ ] Vérifier le démarrage en serveur intégré et en serveur dédié (`runClient`, `runServer`).
-- [ ] Valider le choix du parseur YAML (SnakeYAML Engine, `PROPOSED`).
-- [ ] Définir la borne haute de `public_introduction_seconds` (non documentée).
+- [x] Valider le choix du parseur YAML (SnakeYAML Engine, confirmé le 2026-12-09).
+- [x] Borne haute de `public_introduction_seconds` : aucune pour l'instant (Tim, 2026-12-09).
 - [ ] Ajouter la permission dédiée d'hôte (en plus de l'OP) pour les commandes `/virus`.
 
 ## Décisions fonctionnelles ouvertes
