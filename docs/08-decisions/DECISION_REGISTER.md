@@ -58,5 +58,12 @@
 - Parseur YAML : SnakeYAML Engine.
 - Introduction publique : pas de borne haute pour l'instant (0 = passée).
 
+## Décisions du 2026-12-09 (phase 2, Tim)
+- Plus de 12 joueurs au lancement : les derniers arrivés dans le lobby deviennent spectateurs.
+- Chambres attribuées au hasard.
+- Aucune téléportation nommée obligatoire : seuls le point de rassemblement et les spawns de chambre le sont.
+- Joueur arrivé après le verrouillage du lobby : spectateur.
+- Option de test pour lancer à moins de 8 joueurs : conservée (désactivée par défaut).
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.

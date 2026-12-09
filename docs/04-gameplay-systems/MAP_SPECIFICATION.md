@@ -106,8 +106,8 @@ teleports:
 - `/virus map validate | save | reload [confirm] | setgathering | tp <id> | debug <rooms|markers|teleports|doors|all|off>`. `tp` (test) accepte une téléportation, une pièce (son spawn) ou `gathering`.
 - Sauvegarde : backup du précédent état dans `maps/<id>/backups/<horodatage>/` (20 derniers conservés).
 
-### Interprétations techniques (à confirmer)
+### Interprétations techniques
 - « Porte de chambre contrôlable » : porte, trappe ou portillon vanilla. Portes de mods, redstone et blocs décoratifs : adaptateurs plus tard.
-- « Téléportation indispensable » : aucune téléportation nommée n'est exigée en V1 ; seuls le point de rassemblement et le spawn de chaque chambre sont obligatoires.
+- « Téléportation indispensable » : aucune téléportation nommée n'est exigée en V1 ; seuls le point de rassemblement et le spawn de chaque chambre sont obligatoires (décision du 2026-12-09).
 - « Marqueurs inutilisés » : une porte rattachée à aucune pièce.
 - Moins de 8 chambres : erreur ; 8 à 11 : avertissement (parties limitées) ; au lancement, erreur si chambres < joueurs.

@@ -17,6 +17,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
 
 /** Lobby commands: READY for every player, check / start / unlock for hosts. */
 final class LobbyCommands {
@@ -85,6 +86,13 @@ final class LobbyCommands {
 			return 0;
 		}
 		outcome.report().warnings().forEach(issue -> colored(ctx.getSource(), issue.describe(), ChatFormatting.YELLOW));
+		for (LobbyMember spectator : outcome.plan().spectators()) {
+			ServerPlayer player = ctx.getSource().getServer().getPlayerList().getPlayer(spectator.id());
+			if (player != null) {
+				player.setGameMode(GameType.SPECTATOR);
+				player.sendSystemMessage(Component.literal("[VIRUS] La partie est complète (12 joueurs) : vous la suivez en spectateur."));
+			}
+		}
 		broadcast(ctx, "Partie lancée : " + outcome.plan().participants().size() + " joueurs, "
 				+ outcome.plan().spectators().size() + " spectateur(s). Le lobby est verrouillé.");
 		colored(ctx.getSource(), "Chambres attribuées. La suite (session, rôles, révélation) arrive avec la phase 3 ; "

@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
 
 /** Common (client + dedicated server) entrypoint. */
 public final class VirusMod implements ModInitializer {
@@ -32,7 +33,9 @@ public final class VirusMod implements ModInitializer {
 			ServerPlayer player = handler.getPlayer();
 			LobbyService.JoinOutcome outcome = context.lobby().onPlayerConnected(player.getUUID(), player.getName().getString());
 			if (outcome == LobbyService.JoinOutcome.LATE_ARRIVAL) {
-				player.sendSystemMessage(Component.literal("[VIRUS] Une partie est en cours : le lobby est verrouillé."));
+				// Decision 2026-12-09: a player arriving after the lock becomes a spectator.
+				player.setGameMode(GameType.SPECTATOR);
+				player.sendSystemMessage(Component.literal("[VIRUS] Une partie est en cours : vous la suivez en spectateur."));
 			} else if (outcome == LobbyService.JoinOutcome.JOINED) {
 				player.sendSystemMessage(Component.literal("[VIRUS] Bienvenue dans le lobby. « /virus ready » quand vous êtes prêt."));
 			}

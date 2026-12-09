@@ -52,8 +52,8 @@ Après attribution, une déconnexion ne redistribue pas les rôles et ne libère
 ## 8. Implémentation (phase 2, 2026-12-09)
 - Tout joueur connecté entre dans le lobby ; s'il se déconnecte avant le lancement, il en sort (son READY est perdu).
 - `/virus ready` et `/virus ready off` (joueurs), `/virus lobby` (liste), `/virus lobby check` et `/virus start` (hôte).
-- Au-delà de 12 joueurs, les derniers arrivés dans le lobby deviennent spectateurs (à confirmer).
-- Chambres attribuées au hasard parmi les chambres configurées (à confirmer).
+- Au-delà de 12 joueurs, les derniers arrivés dans le lobby deviennent spectateurs (mode Minecraft spectateur), décision du 2026-12-09.
+- Chambres attribuées au hasard parmi les chambres configurées (décision du 2026-12-09).
 - Le lancement s'arrête pour l'instant après le verrouillage et l'attribution des chambres ; la session, les rôles et la révélation arrivent en phase 3. `/virus lobby unlock` (hôte) rouvre le lobby en attendant.
-- Un joueur qui arrive après le verrouillage est informé que la partie est en cours (son statut reste à décider).
-- Options de test (`server.development` dans `server.yml`) : lancement sans Simple Voice Chat, lancement sous 8 joueurs. Désactivées par défaut, signalées par un avertissement.
+- Un joueur qui arrive après le verrouillage devient spectateur (décision du 2026-12-09).
+- Options de test (`server.development` dans `server.yml`) : lancement sans Simple Voice Chat, lancement sous 8 joueurs (conservée, décision du 2026-12-09). Désactivées par défaut, signalées par un avertissement.
