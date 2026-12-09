@@ -1,15 +1,17 @@
 package com.virus.command;
 
+import static com.virus.command.CommandSupport.*;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.virus.config.ConfigService;
-import com.virus.config.Severity;
-import com.virus.config.ValidationIssue;
 import com.virus.config.ValidationReport;
 import com.virus.core.VirusContext;
 import com.virus.core.diagnostics.DiagnosticReport;
 import com.virus.core.diagnostics.ServerRuntime;
+import com.virus.integration.fabric.MapDebugRenderer;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -17,33 +19,36 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * Diagnostic commands (roadmap phase 1), reserved to hosts (OP). Output never contains secret
- * game data.
- *
- * <ul>
- *   <li>{@code /virus version}</li>
- *   <li>{@code /virus diag}</li>
- *   <li>{@code /virus config validate}</li>
- *   <li>{@code /virus config reload}</li>
- * </ul>
+ * Root {@code /virus} command. Players: {@code ready}, {@code lobby}. Hosts (OP level 2; the
+ * dedicated host permission is still to come): everything else. Output never contains secret game data.
  */
 public final class VirusCommands {
+	/** Host check: OP. ADR-004 also foresees a dedicated permission (TODO). */
+	static final Predicate<CommandSourceStack> HOST = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+
 	private VirusCommands() {
 	}
 
-	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, VirusContext context) {
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, VirusContext context, MapDebugRenderer debug) {
+		MapCommands map = new MapCommands(context, debug);
+		LobbyCommands lobby = new LobbyCommands(context);
 		dispatcher.register(Commands.literal("virus")
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-				.then(Commands.literal("version").executes(ctx -> version(ctx, context)))
-				.then(Commands.literal("diag").executes(ctx -> diag(ctx, context)))
-				.then(Commands.literal("config")
+				.then(lobby.ready())
+				.then(lobby.lobbyNode())
+				.then(lobby.start())
+				.then(Commands.literal("version").requires(HOST).executes(ctx -> version(ctx, context)))
+				.then(Commands.literal("diag").requires(HOST).executes(ctx -> diag(ctx, context)))
+				.then(Commands.literal("config").requires(HOST)
 						.then(Commands.literal("validate").executes(ctx -> validate(ctx, context.config())))
-						.then(Commands.literal("reload").executes(ctx -> reload(ctx, context.config())))));
+						.then(Commands.literal("reload").executes(ctx -> reload(ctx, context.config()))))
+				.then(map.area().requires(HOST))
+				.then(map.room().requires(HOST))
+				.then(map.marker().requires(HOST))
+				.then(map.map().requires(HOST)));
 	}
 
 	private static int version(CommandContext<CommandSourceStack> ctx, VirusContext context) {
-		String text = "VIRUS " + context.platform().modVersion() + " — Minecraft " + context.platform().minecraftVersion();
-		ctx.getSource().sendSuccess(() -> Component.literal(text), false);
+		info(ctx.getSource(), "VIRUS " + context.platform().modVersion() + " — Minecraft " + context.platform().minecraftVersion());
 		return 1;
 	}
 
@@ -52,23 +57,21 @@ public final class VirusCommands {
 		DiagnosticReport report = context.diagnostics().report(
 				Optional.of(new ServerRuntime(server.isDedicatedServer(), server.getPlayerCount())));
 		CommandSourceStack source = ctx.getSource();
-		source.sendSuccess(() -> Component.literal("=== Diagnostic VIRUS ===").withStyle(ChatFormatting.GOLD), false);
+		colored(source, "=== Diagnostic VIRUS ===", ChatFormatting.GOLD);
 		for (DiagnosticReport.Entry entry : report.entries()) {
 			source.sendSuccess(() -> Component.literal(entry.label() + " : ").withStyle(ChatFormatting.GRAY)
 					.append(Component.literal(entry.value()).withStyle(ChatFormatting.WHITE)), false);
 		}
-		report.errors().forEach(line -> source.sendSuccess(
-				() -> Component.literal(line).withStyle(ChatFormatting.RED), false));
-		report.warnings().forEach(line -> source.sendSuccess(
-				() -> Component.literal(line).withStyle(ChatFormatting.YELLOW), false));
+		info(source, "Carte : " + context.map().mapId() + (context.map().isDirty() ? " (modifiée, non sauvegardée)" : "")
+				+ " — lobby " + (context.lobby().isLocked() ? "verrouillé" : "ouvert") + ", " + context.lobby().members().size() + " joueur(s)");
+		report.errors().forEach(line -> colored(source, line, ChatFormatting.RED));
+		report.warnings().forEach(line -> colored(source, line, ChatFormatting.YELLOW));
 		return report.healthy() ? 1 : 0;
 	}
 
 	private static int validate(CommandContext<CommandSourceStack> ctx, ConfigService config) {
 		ValidationReport report = config.validateFiles();
-		sendReport(ctx.getSource(), report, report.hasErrors()
-				? "Configuration invalide : le lancement d'une partie serait bloqué."
-				: "Configuration valide.");
+		report(ctx.getSource(), report, "Configuration valide.", "Configuration invalide : le lancement d'une partie serait bloqué.");
 		return report.hasErrors() ? 0 : 1;
 	}
 
@@ -79,16 +82,7 @@ public final class VirusCommands {
 			case REJECTED_INVALID -> "Rechargement refusé : configuration invalide, l'ancienne reste active.";
 			case REFUSED_GAME_ACTIVE -> "Rechargement interdit pendant une partie.";
 		};
-		sendReport(ctx.getSource(), outcome.report(), summary);
+		report(ctx.getSource(), outcome.report(), summary, summary);
 		return outcome.status() == ConfigService.ReloadOutcome.Status.APPLIED ? 1 : 0;
-	}
-
-	private static void sendReport(CommandSourceStack source, ValidationReport report, String summary) {
-		for (ValidationIssue issue : report.issues()) {
-			ChatFormatting color = issue.severity() == Severity.ERROR ? ChatFormatting.RED : ChatFormatting.YELLOW;
-			source.sendSuccess(() -> Component.literal(issue.describe()).withStyle(color), false);
-		}
-		ChatFormatting color = report.hasErrors() ? ChatFormatting.RED : ChatFormatting.GREEN;
-		source.sendSuccess(() -> Component.literal(summary).withStyle(color), false);
 	}
 }
