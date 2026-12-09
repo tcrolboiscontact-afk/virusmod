@@ -10,6 +10,7 @@ import com.virus.core.VirusContext;
 import com.virus.core.diagnostics.DiagnosticReport;
 import com.virus.core.diagnostics.ServerRuntime;
 import com.virus.integration.fabric.MapDebugRenderer;
+import com.virus.integration.fabric.UiBridge;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
@@ -29,10 +30,11 @@ public final class VirusCommands {
 	private VirusCommands() {
 	}
 
-	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, VirusContext context, MapDebugRenderer debug) {
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, VirusContext context, MapDebugRenderer debug,
+			UiBridge ui) {
 		MapCommands map = new MapCommands(context, debug);
 		LobbyCommands lobby = new LobbyCommands(context);
-		GameCommands game = new GameCommands(context);
+		GameCommands game = new GameCommands(context, ui);
 		dispatcher.register(Commands.literal("virus")
 				.then(lobby.ready())
 				.then(game.confirm())
@@ -45,6 +47,7 @@ public final class VirusCommands {
 				.then(game.analyze())
 				.then(game.cloneDna())
 				.then(game.notes())
+				.then(game.admin())
 				.then(game.status())
 				.then(game.skip())
 				.then(game.pause())

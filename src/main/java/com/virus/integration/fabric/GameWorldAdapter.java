@@ -9,6 +9,7 @@ import com.virus.game.GamePhase;
 import com.virus.game.GameSession;
 import com.virus.game.RevealMessages;
 import com.virus.game.SessionPlayer;
+import com.virus.game.rules.EliminationCause;
 import com.virus.game.roles.PlayerLocator;
 import com.virus.game.roles.Point;
 import com.virus.lobby.LobbyMember;
@@ -46,7 +47,10 @@ public final class GameWorldAdapter {
 	private final VirusContext context;
 	/** Players and spectators of the current game, to reset when it ends. */
 	private final Set<UUID> members = new HashSet<>();
+	private final CorpseService corpses = new CorpseService();
 	private MinecraftServer server;
+	private UiBridge ui;
+	private RoleItems items;
 	private int ticks;
 
 	public GameWorldAdapter(VirusContext context) {
@@ -61,11 +65,23 @@ public final class GameWorldAdapter {
 		context.events().subscribe(PublicAnnouncementEvent.class, event -> event.lines().forEach(line -> broadcast(line, ChatFormatting.GOLD)));
 		context.events().subscribe(PrivateNoticeEvent.class, this::onPrivateNotice);
 		context.events().subscribe(PlayerEliminatedEvent.class, this::onPlayerEliminated);
+		context.events().subscribe(FinalRevealEvent.class, event -> event.lines().forEach(line -> broadcast(line, ChatFormatting.GOLD)));
+		context.events().subscribe(AnnouncementStartedEvent.class, event -> corpses.removeAll());
+	}
+
+	/** Wires the interface bridge and the role items (created after this adapter). */
+	public void bind(UiBridge bridge, RoleItems roleItems) {
+		this.ui = bridge;
+		this.items = roleItems;
 	}
 
 	public void attach(MinecraftServer minecraftServer) {
 		this.server = minecraftServer;
 		context.roleWorld().setLocator(this::locate);
+	}
+
+	MinecraftServer server() {
+		return server;
 	}
 
 	public void detach() {
@@ -85,11 +101,11 @@ public final class GameWorldAdapter {
 		return context.engine();
 	}
 
-	private Optional<ServerPlayer> online(UUID id) {
+	Optional<ServerPlayer> online(UUID id) {
 		return server == null ? Optional.empty() : Optional.ofNullable(server.getPlayerList().getPlayer(id));
 	}
 
-	private Optional<ServerLevel> mapLevel() {
+	Optional<ServerLevel> mapLevel() {
 		return server == null ? Optional.empty() : new FabricWorldInspector(server).level(context.map().current().worldId());
 	}
 
@@ -127,6 +143,7 @@ public final class GameWorldAdapter {
 	}
 
 	private void onGameFinished(GameFinishedEvent event) {
+		corpses.removeAll();
 		List<ServerPlayer> players = server == null ? List.of() : server.getPlayerList().getPlayers();
 		for (ServerPlayer player : players) {
 			if (members.remove(player.getUUID())) {
@@ -150,6 +167,10 @@ public final class GameWorldAdapter {
 	/** An eliminated player keeps watching the game as a spectator (GAME_RULES §4). */
 	private void onPlayerEliminated(PlayerEliminatedEvent event) {
 		online(event.playerId()).ifPresent(player -> {
+			// GAME_RULES §6: a shot victim leaves a body until the end-of-day announcements.
+			if (event.cause() != EliminationCause.VIRUS) {
+				corpses.spawn(player);
+			}
 			resetPlayer(player);
 			player.setGameMode(GameType.SPECTATOR);
 			player.sendSystemMessage(Component.literal("[VIRUS] Vous êtes éliminé. Vous suivez la suite en spectateur.")
@@ -265,23 +286,13 @@ public final class GameWorldAdapter {
 		if (server == null || !engine().isRunning()) {
 			return;
 		}
+		ui.tick();
 		if (++ticks % 20 != 0) {
 			return;
 		}
 		GameSession session = engine().session().orElseThrow();
-		long seconds = (engine().clock().remainingMillis() + 999) / 1000;
-		String label = switch (session.phase()) {
-			case REVEAL -> "Révélation";
-			case INTRODUCTION -> "Introduction";
-			case NIGHT -> "Nuit " + session.day();
-			case DAY -> "Jour " + session.day();
-			case ANNOUNCEMENTS -> "Annonces";
-			case FINISHED -> "Fin de partie";
-		};
-		String text = label + " — " + (seconds / 60) + ":" + String.format("%02d", seconds % 60)
-				+ (engine().paused() ? " (pause)" : engine().pauseRequested() ? " (pause à la fin des annonces)" : "");
-		Component component = Component.literal(text);
-		forEachSessionMember(player -> player.connection.send(new ClientboundSetActionBarTextPacket(component)));
+		ui.tickSecond();
+		items.sync();
 		// GAME_RULES §6: no hunger during the game.
 		for (SessionPlayer player : session.players()) {
 			online(player.id()).ifPresent(serverPlayer -> serverPlayer.getFoodData().setFoodLevel(20));
@@ -311,7 +322,7 @@ public final class GameWorldAdapter {
 
 	// ----- messaging -----
 
-	private void forEachSessionMember(java.util.function.Consumer<ServerPlayer> action) {
+	void forEachSessionMember(java.util.function.Consumer<ServerPlayer> action) {
 		engine().session().ifPresent(session -> {
 			session.players().forEach(player -> online(player.id()).ifPresent(action));
 			session.spectators().forEach(id -> online(id).ifPresent(action));

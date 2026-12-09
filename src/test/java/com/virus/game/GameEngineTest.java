@@ -175,8 +175,8 @@ class GameEngineTest {
 		int carrier = session.players().stream().filter(SessionPlayer::antibodyCarrier).findFirst().orElseThrow().number();
 		assertTrue(engine.takeSample(sampler, carrier).success());
 		assertTrue(engine.giveSample(sampler).success());
+		assertTrue(engine.prepareAnalysis(analyst).success());
 		assertTrue(engine.analyze(analyst).success());
-		elapse(com.virus.game.roles.RoleSettings.TIMED_ACTION_MILLIS);
 		assertTrue(events.stream().anyMatch(e -> e instanceof PrivateNoticeEvent notice && notice.text().contains("PRÉSENCE")
 				&& notice.recipients().contains(sampler) && notice.recipients().contains(analyst)));
 
@@ -185,8 +185,8 @@ class GameEngineTest {
 		assertTrue(events.stream().anyMatch(e -> e instanceof PublicAnnouncementEvent a && a.lines().contains("Le porteur d'anticorps a été trouvé.")));
 		elapse(15_000 + 60_000);
 		assertEquals(GamePhase.DAY, phase());
+		assertTrue(engine.prepareCloning(sampler).success());
 		assertTrue(engine.cloneDna(sampler).success());
-		elapse(com.virus.game.roles.RoleSettings.TIMED_ACTION_MILLIS);
 		assertEquals(GamePhase.FINISHED, phase());
 		assertTrue(events.stream().anyMatch(e -> e instanceof GameEndedEvent ended
 				&& ended.result().winners().contains(com.virus.game.rules.Winner.CITIZENS)));

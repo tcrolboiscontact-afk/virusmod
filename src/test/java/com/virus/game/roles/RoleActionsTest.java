@@ -186,13 +186,13 @@ class RoleActionsTest {
 		assertTrue(taken.result().success());
 		assertTrue(taken.notices().get(0).recipients().contains(analyst));
 		assertFalse(roles.takeSample(sampler, 3, 0).result().success(), "one sample per day");
-		assertFalse(roles.startAnalysis(analyst, 0).result().success(), "analyst has no sample yet");
+		assertFalse(roles.analyze(analyst).result().success(), "analyst has no sample yet");
 		assertTrue(roles.giveSample(sampler, 0).result().success());
 		assertEquals(analyst, roles.sample().orElseThrow().holderId());
-		assertFalse(roles.startAnalysis(sampler, 0).result().success(), "not the analyst today");
-		assertTrue(roles.startAnalysis(analyst, 0).result().success());
-		List<RoleActions.Result> done = roles.tick(STEP);
-		Notice result = done.get(0).notices().get(0);
+		assertFalse(roles.analyze(sampler).result().success(), "not the analyst today");
+		RoleActions.Result done = roles.analyze(analyst);
+		assertTrue(done.result().success());
+		Notice result = done.notices().get(0);
 		assertTrue(result.recipients().containsAll(List.of(sampler, analyst)));
 		assertTrue(result.text().contains("absence"));
 		assertTrue(roles.sample().isEmpty());
@@ -200,15 +200,17 @@ class RoleActionsTest {
 	}
 
 	@Test
-	void interruptedAnalysisKeepsTheSample() {
+	void analysisFarFromTheLabIsRefusedAndKeepsTheSample() {
 		roles.takeSample(sampler, 3, 0);
 		roles.giveSample(sampler, 0);
-		roles.startAnalysis(analyst, 0);
 		world.farTerminals.add(TerminalType.LAB);
-		roles.tick(100);
+		assertTrue(roles.analysisRefusal(analyst).isPresent());
+		assertFalse(roles.analyze(analyst).result().success());
 		assertTrue(roles.sample().isPresent());
 		world.farTerminals.clear();
-		assertTrue(roles.startAnalysis(analyst, 200).result().success());
+		assertTrue(roles.analysisRefusal(analyst).isEmpty());
+		assertTrue(roles.analyze(analyst).result().success());
+		assertFalse(roles.analyze(analyst).result().success(), "once per day");
 	}
 
 	@Test
@@ -226,7 +228,7 @@ class RoleActionsTest {
 		assertEquals(sampler, roles.analystOf(1).orElseThrow());
 		assertTrue(roles.takeSample(sampler, 4, 0).result().success());
 		assertFalse(roles.giveSample(sampler, 0).result().success(), "nobody to give to");
-		assertTrue(roles.startAnalysis(sampler, 0).result().success());
+		assertTrue(roles.analyze(sampler).result().success());
 	}
 
 	@Test
@@ -242,8 +244,7 @@ class RoleActionsTest {
 	private void positiveAnalysisOnDay1() {
 		roles.takeSample(sampler, 3, 0);
 		roles.giveSample(sampler, 0);
-		roles.startAnalysis(analyst, 0);
-		Notice result = roles.tick(STEP).get(0).notices().get(0);
+		Notice result = roles.analyze(analyst).notices().get(0);
 		assertTrue(result.text().contains("PRÉSENCE"));
 	}
 
@@ -251,26 +252,27 @@ class RoleActionsTest {
 	void positiveAnalysisThenCloningTheNextDayCompletesTheVaccine() {
 		positiveAnalysisOnDay1();
 		assertTrue(roles.onDayEnd(1), "evening announcement");
-		assertFalse(roles.startCloning(sampler, 0).result().success(), "not the same day");
+		assertFalse(roles.cloneDna(sampler).result().success(), "not the same day");
 		TestSessions.at(session, GamePhase.DAY, 2);
 		assertTrue(roles.onDayStart(2).isEmpty());
-		assertFalse(roles.startCloning(sampler, 0).result().success(), "carrier not in the cell");
+		assertFalse(roles.cloneDna(sampler).result().success(), "carrier not in the cell");
 		world.inCell.add(id(session, 3));
-		assertTrue(roles.startCloning(sampler, 0).result().success());
-		List<RoleActions.Result> done = roles.tick(STEP);
-		assertTrue(done.get(0).vaccineCompleted());
+		assertTrue(roles.cloningRefusal(sampler).isEmpty());
+		RoleActions.Result done = roles.cloneDna(sampler);
+		assertTrue(done.result().success());
+		assertTrue(done.vaccineCompleted());
 	}
 
 	@Test
-	void carrierLeavingTheCellInterruptsTheCloning() {
+	void carrierLeavingTheCellBeforeTheEndOfTheMiniGameFailsTheCloning() {
 		positiveAnalysisOnDay1();
 		TestSessions.at(session, GamePhase.DAY, 2);
 		world.inCell.add(id(session, 3));
-		roles.startCloning(analyst, 0);
+		assertTrue(roles.cloningRefusal(analyst).isEmpty());
 		world.inCell.clear();
-		RoleActions.Result result = roles.tick(100).get(0);
+		RoleActions.Result result = roles.cloneDna(analyst);
 		assertFalse(result.vaccineCompleted());
-		assertTrue(result.notices().get(0).text().contains("cellule"));
+		assertTrue(result.result().message().contains("cellule"));
 	}
 
 	@Test
@@ -281,7 +283,7 @@ class RoleActionsTest {
 		assertEquals(1, lost.size());
 		assertEquals(0, roles.positiveDay());
 		world.inCell.add(id(session, 3));
-		assertFalse(roles.startCloning(sampler, 0).result().success());
+		assertFalse(roles.cloneDna(sampler).result().success());
 	}
 
 	@Test
@@ -290,14 +292,14 @@ class RoleActionsTest {
 		TestSessions.at(session, GamePhase.DAY, 2);
 		session.eliminate(id(session, 3));
 		world.inCell.add(id(session, 3));
-		assertFalse(roles.startCloning(sampler, 0).result().success());
+		assertFalse(roles.cloneDna(sampler).result().success());
 	}
 
 	@Test
 	void nobodyElseCanUseTheLab() {
 		assertFalse(roles.takeSample(id(session, 4), 3, 0).result().success());
-		assertFalse(roles.startAnalysis(id(session, 7), 0).result().success());
-		assertFalse(roles.startCloning(id(session, 1), 0).result().success());
+		assertFalse(roles.analyze(id(session, 7)).result().success());
+		assertFalse(roles.cloneDna(id(session, 1)).result().success());
 		assertTrue(roles.takeSample(sampler, samplerNumber, 0).result().success(), "a researcher can sample himself");
 	}
 }
