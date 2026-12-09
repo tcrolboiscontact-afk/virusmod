@@ -47,4 +47,4 @@ jobs:
           grep -q "VIRUS started" server.log
           grep -q "Done (" server.log
           test -f run/config/virus/server.yml
-          ! grep -q "\[virus/.*ERROR" server.log
+          ! grep -E "/ERROR\] \(virus/" server.log
