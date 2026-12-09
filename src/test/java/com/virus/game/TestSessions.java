@@ -31,4 +31,13 @@ public final class TestSessions {
 	public static boolean alive(GameSession session, int number) {
 		return session.playerByNumber(number).orElseThrow().alive();
 	}
+
+	/** Moves the session to {@code phase} of {@code day}. */
+	public static void at(GameSession session, GamePhase phase, int day) {
+		session.setPhase(phase, day);
+	}
+
+	public static void disconnect(GameSession session, int number) {
+		session.update(session.playerByNumber(number).orElseThrow().withConnection(ConnectionState.DISCONNECTED));
+	}
 }

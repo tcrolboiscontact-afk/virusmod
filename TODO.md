@@ -28,6 +28,9 @@
 - [x] Phase 4 : décisions de Tim sur la réinfection, la victoire du Justicier et le tir sur soi-même (1A 2A 3A).
 - [ ] Remplacer les commandes `/virus vote|inject|shoot` par les objets et interactions (phases 5 et 6), avec contrôle de distance.
 - [ ] Corps des victimes de tir (phase 6).
+- [x] Phase 5 : décisions de Tim (1A 2A 3A 4A 5A).
+- [ ] Mini-jeux d'analyse et de clonage (phase 6) à la place de l'attente de 4 s.
+- [ ] Caméras et moniteurs (phase 6).
 - [ ] Valider le schéma SQLite et les migrations.
 - [ ] Définir les contrats réseau et les stratégies de synchronisation.
 - [ ] Prototyper les canaux vocaux indépendants et la portée asymétrique.

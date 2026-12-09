@@ -3,6 +3,15 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 5 — Rôles et objectifs
+- Borne médicale des citoyens ordinaires (un test privé par partie).
+- Enquête du journaliste (4 s au terminal, une par jour, historique privé, porteur vu comme citoyen ordinaire).
+- Laboratoire : alternance prélèvement/analyse (tirage au jour 1), prélèvement, transmission, analyse, résultat aux deux chercheurs, expiration en fin de journée.
+- Vaccin : annonce « porteur trouvé » le soir, clonage le lendemain avec le porteur dans la cellule, victoire immédiate des citoyens ; sinon progression perdue.
+- Vérifications de distance côté serveur à partir des marqueurs de la carte (`MapRoleWorld`).
+- Commandes provisoires `/virus medical|investigate|notes|sample|analyze|clone`.
+- 20 nouveaux tests (145 au total).
+
 ### Phase 4 — Règles centrales
 - Moteur de règles `RulesEngine` indépendant de Minecraft : vote d'infection de la nuit 1, propagation circulaire, morts à J+2, antidote, porteur d'anticorps, réinfection.
 - Pistolet des terroristes (une balle), seringue (une utilisation), revolver du Justicier (une balle par jour, suicide sur un innocent), Fanatique.
