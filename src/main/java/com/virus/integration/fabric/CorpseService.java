@@ -5,6 +5,10 @@ import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.decoration.Mannequin;
@@ -21,7 +25,11 @@ final class CorpseService {
 		if (!(victim.level() instanceof ServerLevel level)) {
 			return;
 		}
-		Mannequin body = new Mannequin(EntityType.MANNEQUIN, level);
+		EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("mannequin"));
+		Entity created = type.create(level, EntitySpawnReason.TRIGGERED);
+		if (!(created instanceof Mannequin body)) {
+			return;
+		}
 		body.setPos(victim.getX(), victim.getY(), victim.getZ());
 		body.setYRot(victim.getYRot());
 		body.setComponent(DataComponents.PROFILE, ResolvableProfile.createResolved(victim.getGameProfile()));
