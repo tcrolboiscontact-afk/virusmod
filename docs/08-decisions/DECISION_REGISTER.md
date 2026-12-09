@@ -85,5 +85,13 @@
 - Pause ou fin de journée pendant une action en cours : action annulée, tentative conservée.
 - Prélèvement : sur tout joueur vivant, chercheurs compris.
 
+## Points de la phase 6 en attente de Tim (TO_VERIFY)
+- Heure virtuelle : jour de 08:00 à 20:00, nuit de 20:00 à 08:00 (provisoire).
+- Téléphone : disponible la nuit et pendant les annonces seulement, lecture littérale de `VOICE_AND_COMMUNICATION.md` §3 (provisoire).
+- Mini-jeux : 5 cibles en 5 s (provisoire).
+- Portée de tir : 32 blocs en ligne de vue (provisoire).
+- Corps : aussi pour le Justicier qui se suicide (provisoire).
+- Touche du téléphone : P, modifiable dans les options (provisoire).
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : prototype en phase 7, à avancer tôt.

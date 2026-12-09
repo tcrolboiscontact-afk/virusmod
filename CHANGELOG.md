@@ -3,6 +3,15 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 6 — Interfaces
+- Contrat réseau client/serveur typé et borné ; intentions client revalidées par le serveur.
+- HUD minimal (phase, heure virtuelle, progression), annonces, notifications privées.
+- Écrans : révélation privée, terminaux (borne médicale, enquête, laboratoire, cellule de clonage, moniteurs), vote d'infection, mini-jeux, téléphone (contacts), révélation finale, administration.
+- Mini-jeux d'analyse et de clonage avec jeton serveur ; l'attente de 4 s disparaît pour ces deux actions.
+- Objets de rôle (pistolet, revolver, seringue, fiole, échantillon) et tir en ligne de mire.
+- Corps des victimes de tir ; caméras en direct.
+- 5 nouveaux tests (150 au total).
+
 ### Phase 5 — Rôles et objectifs
 - Borne médicale des citoyens ordinaires (un test privé par partie).
 - Enquête du journaliste (4 s au terminal, une par jour, historique privé, porteur vu comme citoyen ordinaire).
