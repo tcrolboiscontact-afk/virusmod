@@ -7,7 +7,17 @@ import com.virus.core.VirusContext;
 import com.virus.core.VirusLog;
 import com.virus.core.diagnostics.DiagnosticsService;
 import com.virus.persistence.PersistenceProviders;
+import com.virus.lobby.BedroomAssignmentService;
+import com.virus.lobby.LaunchService;
+import com.virus.lobby.LobbyService;
+import com.virus.map.MapEditor;
+import com.virus.map.MapService;
+import com.virus.map.MapValidationService;
+import com.virus.map.config.MapConfigurationRepository;
+import com.virus.map.config.MapYamlCodec;
 import java.io.IOException;
+import java.security.SecureRandom;
+import java.time.Clock;
 import java.nio.file.Path;
 import org.slf4j.Logger;
 
@@ -32,9 +42,18 @@ public final class VirusBootstrap {
 			LOGGER.error("Cannot create default configuration in {}", configDirectory, exception);
 		}
 
-		// No game engine yet (roadmap phase 3): a reload can never hit an active game.
-		ConfigService config = new ConfigService(store, new ConfigParser(), () -> false);
+		// Until the session arrives (roadmap phase 3), a locked lobby is the active game.
+		LobbyService lobby = new LobbyService();
+		ConfigService config = new ConfigService(store, new ConfigParser(), lobby::isLocked);
 		config.loadInitial();
+
+		MapConfigurationRepository mapRepository = new MapConfigurationRepository(
+				configDirectory.resolve("maps"), new MapYamlCodec(), Clock.systemUTC());
+		MapService map = new MapService(mapRepository, new MapValidationService(), lobby::isLocked,
+				config.current().server().map());
+		map.loadInitial();
+		LaunchService launch = new LaunchService(lobby, config, map,
+				new BedroomAssignmentService(new SecureRandom()), platform::voiceChatPresent);
 
 		PersistenceProviders.Selection persistence = PersistenceProviders.create(config.current().persistence());
 		DiagnosticsService diagnostics = new DiagnosticsService(platform, config, () -> persistence);
@@ -44,6 +63,6 @@ public final class VirusBootstrap {
 		}
 		LOGGER.info("VIRUS started (persistence: {}, config: {})", persistence.provider().type(),
 				config.isLaunchable() ? "valid" : "INVALID");
-		return new VirusContext(platform, config, persistence, diagnostics);
+		return new VirusContext(platform, config, persistence, diagnostics, map, new MapEditor(map), lobby, launch);
 	}
 }

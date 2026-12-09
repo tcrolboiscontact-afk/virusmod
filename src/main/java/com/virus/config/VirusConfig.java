@@ -13,7 +13,8 @@ public record VirusConfig(
 
 	public static VirusConfig defaults() {
 		return new VirusConfig(
-				new ServerConfig(HostingMode.LOCAL_DEDICATED_SERVER, 1, 8, 12, "fr_FR"),
+				new ServerConfig(HostingMode.LOCAL_DEDICATED_SERVER, 1, 8, 12, "fr_FR", "mansion",
+						new DevelopmentConfig(false, false)),
 				new GameplayConfig(360, 60, 15, 30, new RoleRevealConfig(10, 60)),
 				new LobbyConfig(true),
 				new CommunicationConfig(
@@ -31,7 +32,21 @@ public record VirusConfig(
 			int maxActiveSessions,
 			int minPlayers,
 			int maxPlayers,
-			String language) {
+			String language,
+			String map,
+			DevelopmentConfig development) {
+	}
+
+	/**
+	 * Test options reserved to development (GAME_CONFIGURATION §11). Never enable them for a real game.
+	 *
+	 * @param allowLaunchWithoutVoiceChat launch even when Simple Voice Chat is missing
+	 * @param allowLaunchBelowMinPlayers  launch with fewer than 8 players (solo tests)
+	 */
+	public record DevelopmentConfig(boolean allowLaunchWithoutVoiceChat, boolean allowLaunchBelowMinPlayers) {
+		public boolean anyEnabled() {
+			return allowLaunchWithoutVoiceChat || allowLaunchBelowMinPlayers;
+		}
 	}
 
 	public record GameplayConfig(

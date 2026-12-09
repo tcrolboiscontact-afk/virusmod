@@ -105,12 +105,17 @@ public final class ConfigParser {
 	}
 
 	private static VirusConfig.ServerConfig parseServer(ConfigNode node, VirusConfig.ServerConfig d) {
+		ConfigNode development = node.child("development");
 		return new VirusConfig.ServerConfig(
 				node.enumValue("hosting_mode", HostingMode.class, d.hostingMode()),
 				node.intValue("max_active_sessions", d.maxActiveSessions()),
 				node.intValue("min_players", d.minPlayers()),
 				node.intValue("max_players", d.maxPlayers()),
-				node.stringValue("language", d.language()));
+				node.stringValue("language", d.language()),
+				node.stringValue("map", d.map()),
+				new VirusConfig.DevelopmentConfig(
+						development.booleanValue("allow_launch_without_voice_chat", d.development().allowLaunchWithoutVoiceChat()),
+						development.booleanValue("allow_launch_below_min_players", d.development().allowLaunchBelowMinPlayers())));
 	}
 
 	private static VirusConfig.GameplayConfig parseGameplay(ConfigNode node, VirusConfig.GameplayConfig d) {

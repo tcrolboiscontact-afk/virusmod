@@ -6,3 +6,8 @@ server:
   min_players: 8 # fixe
   max_players: 12 # fixe
   language: fr_FR
+  map: mansion # dossier config/virus/maps/<map>/
+  # Options de test réservées au développement : laisser à false pour une vraie partie.
+  development:
+    allow_launch_without_voice_chat: false
+    allow_launch_below_min_players: false
