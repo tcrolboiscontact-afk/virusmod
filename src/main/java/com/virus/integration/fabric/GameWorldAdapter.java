@@ -7,6 +7,7 @@ import com.virus.game.GameEngine;
 import com.virus.game.GameEvents.*;
 import com.virus.game.GamePhase;
 import com.virus.game.GameSession;
+import com.virus.game.PauseFreeze;
 import com.virus.game.RevealMessages;
 import com.virus.game.SessionPlayer;
 import com.virus.game.rules.EliminationCause;
@@ -48,6 +49,7 @@ public final class GameWorldAdapter {
 	/** Players and spectators of the current game, to reset when it ends. */
 	private final Set<UUID> members = new HashSet<>();
 	private final CorpseService corpses = new CorpseService();
+	private final PauseFreeze freeze = new PauseFreeze();
 	private MinecraftServer server;
 	private UiBridge ui;
 	private RoleItems items;
@@ -311,8 +313,10 @@ public final class GameWorldAdapter {
 			voice.tick();
 		}
 		if (server == null || !engine().isRunning()) {
+			freeze.clear();
 			return;
 		}
+		holdPausedPlayers();
 		ui.tick();
 		if (++ticks % 20 != 0) {
 			return;
@@ -323,6 +327,33 @@ public final class GameWorldAdapter {
 		// GAME_RULES §6: no hunger during the game.
 		for (SessionPlayer player : session.players()) {
 			online(player.id()).ifPresent(serverPlayer -> serverPlayer.getFoodData().setFoodLevel(20));
+		}
+	}
+
+	/** GAME_FLOW §12: living participants cannot move during a pause (checked every tick). */
+	private void holdPausedPlayers() {
+		if (!engine().paused()) {
+			if (!freeze.isEmpty()) {
+				freeze.clear();
+			}
+			return;
+		}
+		GameSession session = engine().session().orElseThrow();
+		for (SessionPlayer player : session.players()) {
+			if (!PauseFreeze.applies(session, true, player.id())) {
+				freeze.release(player.id());
+				continue;
+			}
+			Optional<ServerPlayer> online = online(player.id());
+			if (online.isEmpty()) {
+				freeze.release(player.id());
+				continue;
+			}
+			ServerPlayer serverPlayer = online.get();
+			freeze.correction(player.id(), FabricTeleporter.locationOf(serverPlayer)).ifPresent(anchor -> {
+				FabricTeleporter.teleport(serverPlayer, (ServerLevel) serverPlayer.level(), anchor);
+				serverPlayer.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+			});
 		}
 	}
 

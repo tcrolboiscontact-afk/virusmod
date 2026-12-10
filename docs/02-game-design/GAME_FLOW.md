@@ -112,7 +112,7 @@ Même séquence que la première nuit, sans nouveau vote d'infection terroriste.
 - Révélation provisoire dans le chat (écran en phase 6). Confirmation par `/virus confirm` après la durée minimale ; on passe à l'introduction quand tous ont confirmé ou à l'expiration.
 - Introduction : `/virus skip` (hôte) la passe ; durée 0 = passée.
 - Nuit : joueurs vivants connectés téléportés au spawn de leur chambre, portes de chambres fermées et verrouillées (clic refusé). Fin de nuit : déverrouillage, sortie manuelle.
-- Pause : `/virus pause` et `/virus resume` (hôte) gèlent l'horloge ; pendant les annonces, la pause attend leur fin. Le gel des déplacements, capacités et communications viendra avec ces systèmes.
+- Pause : `/virus pause` et `/virus resume` (hôte) gèlent l'horloge ; pendant les annonces, la pause attend leur fin. Capacités et communications sont gelées par leurs systèmes (phases 5 à 7). Déplacements (2026-12-10) : chaque joueur vivant est ancré à sa position au début de la pause (ou à sa connexion pendant la pause) et y est ramené s'il s'en écarte de plus de 0,2 bloc ; la vue reste libre ; les spectateurs ne sont pas gelés.
 - Connexions : un participant déconnecté reste dans la partie ; à son retour il retrouve tout (révélation renvoyée si besoin, retour en chambre la nuit). Toute autre personne devient spectateur.
 - Pendant la partie : mode aventure, aucun dégât vanilla, pas de faim ; chronomètre en barre d'action ; titres à chaque phase.
 - `/virus stop` (hôte) termine la partie sans vainqueur : nettoyage (inventaire, santé, faim, effets, XP), retour au point de rassemblement, tout le monde en mode aventure, lobby rouvert. Un arrêt du serveur termine aussi la partie (mode mémoire).

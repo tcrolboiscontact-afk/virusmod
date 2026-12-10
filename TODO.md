@@ -10,6 +10,7 @@
 - [ ] Vérifier le démarrage en serveur intégré et en serveur dédié (`runClient`, `runServer`).
 - [x] Valider le choix du parseur YAML (SnakeYAML Engine, confirmé le 2026-12-09).
 - [x] Borne haute de `public_introduction_seconds` : aucune pour l'instant (Tim, 2026-12-09).
+- [x] Geler les déplacements pendant une pause (`GAME_FLOW.md` §12, 2026-12-10) ; ressenti à vérifier en vraie partie.
 - [ ] Ajouter la permission dédiée d'hôte (en plus de l'OP) pour les commandes `/virus`.
 
 ## Décisions fonctionnelles ouvertes
@@ -57,5 +58,5 @@
 - [ ] Exécuter les tests sur serveur dédié distant.
 - [ ] Tester reconnexion et reprise après crash avec SQLite.
 - [ ] Tester le mode mémoire et son avertissement de perte de session.
-- [ ] Réaliser une partie complète à 8 joueurs.
+- [ ] Réaliser une partie complète à 8 joueurs (suivre `docs/06-testing/REAL_GAME_TEST_GUIDE.md`).
 - [ ] Réaliser une partie complète à 12 joueurs.
