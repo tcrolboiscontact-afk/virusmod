@@ -49,6 +49,8 @@
 - [ ] Mettre en place les tests d'intégration Fabric.
 
 ## Validation finale
+- [x] Tests automatisés de parties complètes à 8 et 12 joueurs, de sécurité et de performance (phase 9).
+- [ ] Phase 9 : réponses de Tim au QCM (numéro de version, publication, critères de V1).
 - [ ] Exécuter les tests sur serveur intégré.
 - [ ] Exécuter les tests sur serveur dédié local.
 - [ ] Exécuter les tests sur serveur dédié distant.
