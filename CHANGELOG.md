@@ -3,6 +3,9 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Tests en vraie partie
+- Guide de test pour les parties réelles à 8 et 12 joueurs : `docs/06-testing/REAL_GAME_TEST_GUIDE.md` (installation, préparation de la carte, listes de contrôle, modèle de bug).
+
 ### Phase 9 — Stabilisation (1.0.0-rc.1)
 - Simulations de 200 parties complètes de 8 à 12 joueurs avec sauvegardes et restaurations en cours de partie.
 - Tests de sécurité (actions refusées sans effet, secrets) et de performance (tick, sauvegarde, routage vocal).
