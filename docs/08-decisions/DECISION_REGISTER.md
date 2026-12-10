@@ -106,6 +106,11 @@
 - Arrêt propre du serveur avec SQLite : la partie est conservée pour la reprise.
 - À la reprise, la partie repart dans son état exact (en pause seulement si elle l'était).
 
+## Décisions du 2026-12-10 (phase 9, Tim)
+- Version : 1.0.0-rc.1 (version candidate).
+- Publication : une release GitHub est créée seulement quand Tim pousse le tag `v<version>` ; pas de page Modrinth pour l'instant.
+- Passage en V1 finale (1.0.0) : après une vraie partie à 8 joueurs et une à 12 joueurs sans bug bloquant.
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : implémentées en phase 7 (réémission des paquets micro par le serveur) ; rendu à vérifier en partie réelle avec des clients Simple Voice Chat.
 - Version exacte de `voicechat-api` compatible avec Simple Voice Chat 2.6.27+26.2 : compilée en CI, à confirmer en partie.
