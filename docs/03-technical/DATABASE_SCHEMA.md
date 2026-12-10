@@ -1,7 +1,7 @@
 # DATABASE_SCHEMA.md
 
 **Version :** 1.0  
-**Statut :** PROPOSED — VALIDATION REQUIRED  
+**Statut :** PROPOSED — VALIDATION REQUIRED (forme de la sauvegarde décidée le 2026-12-10, voir §8)  
 **Décisions intégrées :** 2026-12-09 (voir `docs/08-decisions/DECISION_REGISTER.md`)
 
 ## 1. Objectif
@@ -137,7 +137,7 @@ Les repositories mémoire implémentent les mêmes contrats fonctionnels. Les do
 - Tables de la version 1 :
   - `game_session` : `session_id`, `status`, `phase`, `day_number`, `world_id`, `state_version`, `state_snapshot`, `created_at`, `updated_at`. Une seule ligne (une partie par serveur), remplacée dans une transaction.
   - `key_value` : stockage texte des repositories génériques (`repository`, `item_key`, `item_value`).
-- `state_snapshot` contient l'état complet nécessaire à la reprise, en YAML : joueurs (rôle, numéro, chambre, vie, porteur), infections et propagations déjà résolues, votes, balles et seringues utilisées, éliminations, état du laboratoire et du vaccin, historique du journaliste, messages, journaux d'appels et messages en attente de livraison, horloge (durée et temps écoulé de la phase, pause). Choix provisoire (QCM phase 8) à la place des tables détaillées du §3 : une seule écriture atomique, aucune incohérence possible entre tables.
+- `state_snapshot` contient l'état complet nécessaire à la reprise, en YAML : joueurs (rôle, numéro, chambre, vie, porteur), infections et propagations déjà résolues, votes, balles et seringues utilisées, éliminations, état du laboratoire et du vaccin, historique du journaliste, messages, journaux d'appels et messages en attente de livraison, horloge (durée et temps écoulé de la phase, pause). Décision de Tim du 2026-12-10, à la place des tables détaillées du §3 : une seule écriture atomique, aucune incohérence possible entre tables.
 - Données non sauvegardées : appels en cours, actions chronométrées en cours (annulées à la reprise, tentative conservée, comme pour une pause), flux vocaux. Le contenu des messages n'apparaît jamais dans les logs (`SavedGame.toString()` masque l'état).
 - Écriture : tout changement d'état critique (action, transition de phase, élimination, message…) est écrit dès le tick serveur suivant ; l'horloge seule est écrite toutes les `snapshot_interval_seconds` (30 s). Une erreur d'écriture est journalisée une fois et n'arrête pas la partie.
 - Fin de partie (victoire, `/virus stop`) : la sauvegarde est supprimée.
