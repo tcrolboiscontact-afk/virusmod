@@ -68,6 +68,14 @@ public final class GameClock {
 		return Math.max(0, elapsedMillis - durationMillis);
 	}
 
+	/** Saved clock (phase 8): frozen while the server was down, it goes on from here. */
+	void restore(long duration, long elapsed, boolean wasPaused) {
+		this.durationMillis = Math.max(0, duration);
+		this.elapsedMillis = Math.max(0, elapsed);
+		this.paused = wasPaused;
+		this.lastMillis = time.nowMillis();
+	}
+
 	void startPhaseWithCarry(long durationMillis, long carry) {
 		this.durationMillis = Math.max(0, durationMillis);
 		this.elapsedMillis = carry;

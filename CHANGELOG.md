@@ -3,6 +3,13 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 8 — Persistance et reprise
+- Fournisseur SQLite (`sqlite-jdbc` 3.55.0.0 embarqué) avec migrations versionnées et transactions ; repli en mode mémoire avec avertissement si la base est inutilisable.
+- Sauvegarde de l'état complet de la partie : écriture immédiate des changements critiques, horloge toutes les 30 s, sauvegarde supprimée en fin de partie.
+- Reprise au redémarrage : `/virus recovery` (`resume` / `restart`), reprise automatique sans hôte après 60 s, horloge gelée pendant l'arrêt, état `RECOVERY` pour une sauvegarde invalide, lancements bloqués en attendant.
+- Arrêt propre du serveur avec SQLite : la partie est conservée.
+- 22 nouveaux tests (185 au total).
+
 ### Phase 7 — Communications
 - Plugin Simple Voice Chat : vocal de proximité des vivants selon la phase, appels individuels sans limite de distance, portée asymétrique (2 blocs autour d'un participant), canal vocal des spectateurs, groupes refusés pendant la partie.
 - Téléphone complet : contacts, appels (occupé, refus, appels manqués, raccrocher), messagerie avec livraison différée, journal d'appels, état de l'appel dans le HUD.

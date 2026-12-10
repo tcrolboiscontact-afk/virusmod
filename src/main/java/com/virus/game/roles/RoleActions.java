@@ -1,5 +1,6 @@
 package com.virus.game.roles;
 
+import com.virus.game.state.State;
 import com.virus.core.VirusLog;
 import com.virus.game.GamePhase;
 import com.virus.game.GameSession;
@@ -43,7 +44,7 @@ public final class RoleActions {
 	private final Map<UUID, List<String>> history = new HashMap<>();
 
 	// Researchers: researchers.get(0) samples on odd days, researchers.get(1) on even days.
-	private final List<UUID> researchers;
+	private List<UUID> researchers;
 	private int sampleDay;
 	private int analysisDay;
 	private Sample sample;
@@ -78,6 +79,58 @@ public final class RoleActions {
 		static Result ok(String message, List<Notice> notices) {
 			return new Result(ActionResult.ok(message), notices, false);
 		}
+	}
+
+	// ----------------------------------------------------------------- saved state (phase 8)
+
+	/** Actions in progress are not saved: after a restart they are cancelled, attempts kept (like a pause). */
+	public Map<String, Object> exportState() {
+		Map<String, Object> state = State.map();
+		state.put("medical_used", State.ids(medicalUsed));
+		state.put("investigation_day", State.byId(investigationDay));
+		Map<String, Object> notes = new java.util.TreeMap<>();
+		history.forEach((journalist, lines) -> notes.put(journalist.toString(), List.copyOf(lines)));
+		state.put("history", notes);
+		state.put("researchers", researchers.stream().map(UUID::toString).toList());
+		state.put("sample_day", sampleDay);
+		state.put("analysis_day", analysisDay);
+		if (sample != null) {
+			Map<String, Object> entry = State.map();
+			entry.put("target", sample.targetId().toString());
+			entry.put("holder", sample.holderId().toString());
+			entry.put("day", sample.day());
+			state.put("sample", entry);
+		}
+		state.put("positive_day", positiveDay);
+		state.put("carrier_found", State.id(carrierFound));
+		return state;
+	}
+
+	public void restoreState(Map<String, Object> state) {
+		running.clear();
+		medicalUsed.clear();
+		medicalUsed.addAll(State.uuids(state, "medical_used"));
+		investigationDay.clear();
+		State.section(state, "investigation_day").forEach((id, day) -> investigationDay.put(State.uuid(id), State.integer(day)));
+		history.clear();
+		State.section(state, "history").forEach((id, lines) -> {
+			if (!(lines instanceof List<?> list)) {
+				throw new IllegalArgumentException("Invalid history");
+			}
+			history.put(State.uuid(id), new ArrayList<>(list.stream().map(String::valueOf).toList()));
+		});
+		researchers = State.uuids(state, "researchers");
+		sampleDay = State.integer(state, "sample_day");
+		analysisDay = State.integer(state, "analysis_day");
+		Object saved = state.get("sample");
+		if (saved == null) {
+			sample = null;
+		} else {
+			Map<String, Object> entry = State.asSection(saved);
+			sample = new Sample(State.uuid(entry, "target"), State.uuid(entry, "holder"), State.integer(entry, "day"));
+		}
+		positiveDay = State.integer(state, "positive_day");
+		carrierFound = State.optionalUuid(state, "carrier_found");
 	}
 
 	// ----------------------------------------------------------------- queries

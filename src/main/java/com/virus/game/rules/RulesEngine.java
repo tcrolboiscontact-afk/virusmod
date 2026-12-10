@@ -1,5 +1,6 @@
 package com.virus.game.rules;
 
+import com.virus.game.state.State;
 import com.virus.core.VirusLog;
 import com.virus.game.GamePhase;
 import com.virus.game.GameSession;
@@ -73,6 +74,79 @@ public final class RulesEngine {
 	public record Outcome(List<Elimination> eliminations, Optional<VictoryResult> victory, List<String> privateNotes) {
 		static Outcome none() {
 			return new Outcome(List.of(), Optional.empty(), List.of());
+		}
+	}
+
+	// ----------------------------------------------------------------- saved state (phase 8)
+
+	public Map<String, Object> exportState() {
+		Map<String, Object> state = State.map();
+		List<Map<String, Object>> list = new ArrayList<>();
+		for (Infection infection : infections) {
+			Map<String, Object> entry = State.map();
+			entry.put("id", infection.id());
+			entry.put("target", infection.targetId().toString());
+			entry.put("day", infection.createdDay());
+			entry.put("propagated", infection.propagated());
+			entry.put("treated", infection.treated());
+			list.add(entry);
+		}
+		state.put("infections", list);
+		Map<String, Object> current = new java.util.TreeMap<>();
+		currentInfection.forEach((player, infection) -> current.put(player.toString(), infection.id()));
+		state.put("current", current);
+		state.put("next_infection_id", nextInfectionId);
+		Map<String, Object> votes = State.map();
+		infectionVotes.forEach((voter, target) -> votes.put(voter.toString(), target));
+		state.put("votes", votes);
+		state.put("vote_resolved", infectionVoteResolved);
+		state.put("pistol_used", State.ids(pistolUsed));
+		state.put("syringe_used", State.ids(syringeUsed));
+		state.put("vigilante_shot_day", State.byId(vigilanteShotDay));
+		state.put("killed_by_vigilante", State.ids(killedByVigilante));
+		List<Map<String, Object>> deaths = new ArrayList<>();
+		for (Elimination elimination : eliminations) {
+			Map<String, Object> entry = State.map();
+			entry.put("player", elimination.playerId().toString());
+			entry.put("cause", elimination.cause().name());
+			entry.put("killer", State.id(elimination.killerId()));
+			entry.put("day", elimination.day());
+			deaths.add(entry);
+		}
+		state.put("eliminations", deaths);
+		return state;
+	}
+
+	/** Restores a fresh engine; already resolved propagations and eliminations are never replayed. */
+	public void restoreState(Map<String, Object> state) {
+		infections.clear();
+		for (Map<String, Object> entry : State.sections(state, "infections")) {
+			infections.add(new Infection(State.integer(entry, "id"), State.uuid(entry, "target"), State.integer(entry, "day"),
+					State.bool(entry, "propagated"), State.bool(entry, "treated")));
+		}
+		currentInfection.clear();
+		State.section(state, "current").forEach((player, id) -> {
+			int infectionId = State.integer(id);
+			Infection infection = infections.stream().filter(i -> i.id() == infectionId).findFirst()
+					.orElseThrow(() -> new IllegalArgumentException("Unknown infection " + infectionId));
+			currentInfection.put(State.uuid(player), infection);
+		});
+		nextInfectionId = State.integer(state, "next_infection_id");
+		infectionVotes.clear();
+		State.section(state, "votes").forEach((voter, target) -> infectionVotes.put(State.uuid(voter), State.integer(target)));
+		infectionVoteResolved = State.bool(state, "vote_resolved");
+		pistolUsed.clear();
+		pistolUsed.addAll(State.uuids(state, "pistol_used"));
+		syringeUsed.clear();
+		syringeUsed.addAll(State.uuids(state, "syringe_used"));
+		vigilanteShotDay.clear();
+		State.section(state, "vigilante_shot_day").forEach((player, day) -> vigilanteShotDay.put(State.uuid(player), State.integer(day)));
+		killedByVigilante.clear();
+		killedByVigilante.addAll(State.uuids(state, "killed_by_vigilante"));
+		eliminations.clear();
+		for (Map<String, Object> entry : State.sections(state, "eliminations")) {
+			eliminations.add(new Elimination(State.uuid(entry, "player"), State.enumValue(entry, "cause", EliminationCause.class),
+					State.optionalUuid(entry, "killer"), State.integer(entry, "day")));
 		}
 	}
 

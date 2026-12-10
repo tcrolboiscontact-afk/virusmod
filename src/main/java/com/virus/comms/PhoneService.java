@@ -1,5 +1,6 @@
 package com.virus.comms;
 
+import com.virus.game.state.State;
 import com.virus.game.GamePhase;
 import com.virus.game.GameSession;
 import com.virus.game.SessionPlayer;
@@ -57,6 +58,54 @@ public final class PhoneService {
 		static Result ok(String message, Notice... notices) {
 			return new Result(ActionResult.ok(message), List.of(notices));
 		}
+	}
+
+	// ----------------------------------------------------------------- saved state (phase 8)
+
+	/** Messages, call logs and pending deliveries; active calls are never saved (DATABASE_SCHEMA §4). */
+	public Map<String, Object> exportState() {
+		Map<String, Object> state = State.map();
+		state.put("messages", messages.stream().map(PhoneService::export).toList());
+		Map<String, Object> logs = new java.util.TreeMap<>();
+		callLog.forEach((player, lines) -> logs.put(player.toString(), List.copyOf(lines)));
+		state.put("call_log", logs);
+		Map<String, Object> pending = new java.util.TreeMap<>();
+		undelivered.forEach((player, list) -> pending.put(player.toString(), list.stream().map(PhoneService::export).toList()));
+		state.put("undelivered", pending);
+		return state;
+	}
+
+	public void restoreState(Map<String, Object> state) {
+		calls.clear();
+		messages.clear();
+		State.sections(state, "messages").forEach(entry -> messages.add(message(entry)));
+		callLog.clear();
+		State.section(state, "call_log").forEach((player, lines) -> {
+			if (!(lines instanceof List<?> list)) {
+				throw new IllegalArgumentException("Invalid call log");
+			}
+			callLog.put(State.uuid(player), new ArrayList<>(list.stream().map(String::valueOf).toList()));
+		});
+		undelivered.clear();
+		State.section(state, "undelivered").forEach((player, list) -> {
+			if (!(list instanceof List<?> entries)) {
+				throw new IllegalArgumentException("Invalid pending messages");
+			}
+			undelivered.put(State.uuid(player), new ArrayList<>(entries.stream().map(e -> message(State.asSection(e))).toList()));
+		});
+	}
+
+	private static Map<String, Object> export(Message message) {
+		Map<String, Object> entry = State.map();
+		entry.put("from", message.from().toString());
+		entry.put("to", message.to().toString());
+		entry.put("day", message.day());
+		entry.put("text", message.text());
+		return entry;
+	}
+
+	private static Message message(Map<String, Object> entry) {
+		return new Message(State.uuid(entry, "from"), State.uuid(entry, "to"), State.integer(entry, "day"), State.string(entry, "text"));
 	}
 
 	// ----------------------------------------------------------------- availability

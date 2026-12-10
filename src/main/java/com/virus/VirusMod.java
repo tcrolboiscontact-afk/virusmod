@@ -8,6 +8,9 @@ import com.virus.integration.fabric.GameWorldAdapter;
 import com.virus.integration.fabric.MapDebugRenderer;
 import com.virus.integration.fabric.RoleItems;
 import com.virus.integration.fabric.UiBridge;
+import com.virus.command.HostPermission;
+import com.virus.command.RecoveryCommandsHint;
+import com.virus.persistence.game.GameSaves;
 import com.virus.integration.fabric.VoiceBridge;
 import com.virus.integration.fabric.network.VirusPayloads;
 import com.virus.lobby.LobbyService;
@@ -22,6 +25,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,20 +51,36 @@ public final class VirusMod implements ModInitializer {
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 				VirusCommands.register(dispatcher, context, debug, ui));
-		ServerLifecycleEvents.SERVER_STARTED.register(world::attach);
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			world.attach(server);
+			// GAME_FLOW §11: a saved game waits for a host, or resumes alone after 60 s.
+			if (context.saves().onServerStarted() != GameSaves.Status.NONE) {
+				RecoveryCommandsHint.log(context.saves());
+			}
+		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			// Memory mode: a stop ends the game (GAME_FLOW §11). Recovery arrives with SQLite in phase 8.
-			context.engine().stop("arrêt du serveur");
+			if (context.persistence().provider().isDurable() && context.engine().isRunning()) {
+				// SQLite: the game is kept and resumed at the next start (clock frozen meanwhile).
+				context.saves().flush();
+			} else {
+				// Memory mode: a stop ends the game (GAME_FLOW §11).
+				context.engine().stop("arrêt du serveur");
+			}
 			world.detach();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			context.engine().tick();
+			context.saves().tick(() -> server.getPlayerList().getPlayers().stream().anyMatch(HostPermission::isHost));
 			world.tick();
 			debug.tick(server);
 		});
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ServerPlayer player = handler.getPlayer();
+			if (context.saves().blocksLaunch() && HostPermission.isHost(player)) {
+				RecoveryCommandsHint.lines(context.saves()).forEach(line ->
+						player.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.YELLOW)));
+			}
 			LobbyService.JoinOutcome lobbyOutcome = context.lobby().onPlayerConnected(player.getUUID(), player.getName().getString());
 			if (context.engine().isRunning()) {
 				world.onJoin(player, context.engine().onPlayerConnected(player.getUUID()));

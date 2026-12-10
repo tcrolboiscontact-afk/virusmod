@@ -35,6 +35,7 @@ public final class VirusCommands {
 		MapCommands map = new MapCommands(context, debug);
 		LobbyCommands lobby = new LobbyCommands(context);
 		GameCommands game = new GameCommands(context, ui);
+		RecoveryCommands recovery = new RecoveryCommands(context);
 		dispatcher.register(Commands.literal("virus")
 				.then(lobby.ready())
 				.then(game.confirm())
@@ -55,6 +56,7 @@ public final class VirusCommands {
 				.then(game.stop())
 				.then(lobby.lobbyNode())
 				.then(lobby.start())
+				.then(recovery.recovery())
 				.then(Commands.literal("version").requires(HOST).executes(ctx -> version(ctx, context)))
 				.then(Commands.literal("diag").requires(HOST).executes(ctx -> diag(ctx, context)))
 				.then(Commands.literal("config").requires(HOST)

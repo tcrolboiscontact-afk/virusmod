@@ -34,6 +34,9 @@ dependencies {
 	// YAML parser (YAML 1.2, safe by default, Apache-2.0), shipped inside the mod jar.
 	implementation "org.snakeyaml:snakeyaml-engine:${project.snakeyaml_engine_version}"
 	include "org.snakeyaml:snakeyaml-engine:${project.snakeyaml_engine_version}"
+	// Phase 8: SQLite persistence, bundled in the mod jar (native libraries included).
+	implementation "org.xerial:sqlite-jdbc:${project.sqlite_jdbc_version}"
+	include "org.xerial:sqlite-jdbc:${project.sqlite_jdbc_version}"
 
 	// Simple Voice Chat plugin API: provided at runtime by the voicechat mod.
 	compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"

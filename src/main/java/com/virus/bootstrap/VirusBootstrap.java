@@ -7,6 +7,7 @@ import com.virus.core.VirusContext;
 import com.virus.core.VirusLog;
 import com.virus.core.diagnostics.DiagnosticsService;
 import com.virus.persistence.PersistenceProviders;
+import com.virus.persistence.game.GameSaves;
 import com.virus.core.event.EventBus;
 import com.virus.game.GameEngine;
 import com.virus.game.roles.MapRoleWorld;
@@ -35,6 +36,14 @@ public final class VirusBootstrap {
 	private static final Logger LOGGER = VirusLog.get("bootstrap");
 
 	private VirusBootstrap() {
+	}
+
+	/** The server directory, two levels above {@code config/virus}. */
+	static Path serverDirectory(Path configDirectory) {
+		Path absolute = configDirectory.toAbsolutePath();
+		Path config = absolute.getParent();
+		Path root = config == null ? null : config.getParent();
+		return root != null ? root : absolute;
 	}
 
 	public static VirusContext start(PlatformInfo platform, Path configDirectory) {
@@ -67,14 +76,16 @@ public final class VirusBootstrap {
 		LaunchService launch = new LaunchService(lobby, config, map,
 				new BedroomAssignmentService(random), platform::voiceChatPresent, engine);
 
-		PersistenceProviders.Selection persistence = PersistenceProviders.create(config.current().persistence());
+		PersistenceProviders.Selection persistence = PersistenceProviders.create(config.current().persistence(), serverDirectory(configDirectory));
 		DiagnosticsService diagnostics = new DiagnosticsService(platform, config, () -> persistence);
+		GameSaves saves = new GameSaves(engine, persistence.provider().games(), persistence.provider().isDurable(), events,
+				TimeSource.system(), config.current().persistence().sqlite().snapshotIntervalSeconds(), () -> map.current().worldId());
 
 		if (!platform.voiceChatPresent()) {
 			LOGGER.warn("Simple Voice Chat not detected: games cannot be launched until it is installed");
 		}
 		LOGGER.info("VIRUS started (persistence: {}, config: {})", persistence.provider().type(),
 				config.isLaunchable() ? "valid" : "INVALID");
-		return new VirusContext(platform, config, persistence, diagnostics, map, new MapEditor(map), lobby, launch, events, engine, roleWorld);
+		return new VirusContext(platform, config, persistence, diagnostics, map, new MapEditor(map), lobby, launch, events, engine, roleWorld, saves);
 	}
 }

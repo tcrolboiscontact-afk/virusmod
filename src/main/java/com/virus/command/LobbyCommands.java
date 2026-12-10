@@ -79,6 +79,11 @@ final class LobbyCommands {
 	}
 
 	private int start(CommandContext<CommandSourceStack> ctx) {
+		// GAME_FLOW §11: a saved game must be resumed or abandoned first.
+		if (context.saves().blocksLaunch()) {
+			RecoveryCommands.describe(context.saves()).forEach(line -> ctx.getSource().sendFailure(Component.literal(line)));
+			return 0;
+		}
 		LaunchService.LaunchOutcome outcome = context.launch().launch(new FabricWorldInspector(ctx.getSource().getServer()));
 		if (!outcome.launched()) {
 			report(ctx.getSource(), outcome.report(), "", "Lancement refusé : corriger les erreurs ci-dessus.");

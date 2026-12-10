@@ -11,6 +11,10 @@ public final class GameEvents {
 	public record GameSessionCreatedEvent(UUID sessionId) implements GameEvent {
 	}
 
+	/** A saved game was restored after a server restart (phase 8); every player is disconnected. */
+	public record GameRestoredEvent(UUID sessionId) implements GameEvent {
+	}
+
 	public record GameStartedEvent(UUID sessionId) implements GameEvent {
 	}
 

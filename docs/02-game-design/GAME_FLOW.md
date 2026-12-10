@@ -93,6 +93,7 @@ Même séquence que la première nuit, sans nouveau vote d'infection terroriste.
 - L'horloge est gelée pendant l'arrêt : la phase reprend avec le temps restant au dernier snapshot.
 - Sauvegarde corrompue ou incompatible : blocage de reprise et état `RECOVERY`.
 - Mode mémoire : arrêt/crash = perte de partie.
+- Implémentation (phase 8) : voir `DATABASE_SCHEMA.md` §8 (commandes `/virus recovery`, `resume`, `restart`).
 
 ## 12. Pause
 - Seul un hôte peut mettre la partie en pause et la reprendre.

@@ -99,6 +99,14 @@
 - Quand le vocal de proximité est coupé (nuit), personne n'entend un joueur en appel, même à moins de 2 blocs.
 - Longueur maximale d'un message de téléphone : 200 caractères.
 
+## Décisions du 2026-12-10 (phase 8, Tim)
+- Sauvegarde : un seul document d'état par partie (`game_session.state_snapshot`), écrit d'un bloc, à la place des tables détaillées proposées dans `DATABASE_SCHEMA.md` §3.
+- RESTART_GAME : abandonne la sauvegarde et rouvre le lobby.
+- Hôte connecté au redémarrage : on attend son choix, sans limite de temps ; la reprise automatique à 60 s ne s'applique que sans hôte connecté.
+- Arrêt propre du serveur avec SQLite : la partie est conservée pour la reprise.
+- À la reprise, la partie repart dans son état exact (en pause seulement si elle l'était).
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : implémentées en phase 7 (réémission des paquets micro par le serveur) ; rendu à vérifier en partie réelle avec des clients Simple Voice Chat.
 - Version exacte de `voicechat-api` compatible avec Simple Voice Chat 2.6.27+26.2 : compilée en CI, à confirmer en partie.
+- Reprise après crash avec SQLite : implémentée en phase 8 et testée hors Minecraft ; à vérifier en partie réelle (arrêt brutal du serveur dédié pendant une journée).
