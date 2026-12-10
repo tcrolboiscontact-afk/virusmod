@@ -10,7 +10,7 @@
 - [ ] Vérifier le démarrage en serveur intégré et en serveur dédié (`runClient`, `runServer`).
 - [x] Valider le choix du parseur YAML (SnakeYAML Engine, confirmé le 2026-12-09).
 - [x] Borne haute de `public_introduction_seconds` : aucune pour l'instant (Tim, 2026-12-09).
-- [ ] Geler les déplacements pendant une pause (`GAME_FLOW.md` §12, non codé en 1.0.0-rc.1).
+- [x] Geler les déplacements pendant une pause (`GAME_FLOW.md` §12, 2026-12-10) ; ressenti à vérifier en vraie partie.
 - [ ] Ajouter la permission dédiée d'hôte (en plus de l'OP) pour les commandes `/virus`.
 
 ## Décisions fonctionnelles ouvertes

@@ -167,7 +167,7 @@ Cocher ✔ (conforme), ✘ (bug, à noter au §8) ou — (pas pu tester). Les po
 
 ### 6.8 Pause, déconnexion, reconnexion
 - [ ] `/virus pause` : horloge gelée, actions refusées, vocal et téléphone coupés, appel en cours interrompu. `/virus resume` reprend avec le même temps restant.
-- [ ] Déplacements pendant la pause : `GAME_FLOW.md` §12 prévoit leur gel, mais aucun code ne bloque les déplacements dans la 1.0.0-rc.1. Si les joueurs peuvent bouger en pause, c'est cet écart connu : le noter en GÊNANT.
+- [ ] 🎯 Déplacements gelés pendant la pause : un joueur vivant qui essaie de marcher, sauter ou tomber est ramené à sa position (il peut encore tourner la tête). Les spectateurs bougent librement. À la reprise, tout le monde repart d'où il était. Noter si l'effet « élastique » est trop visible.
 - [ ] Pause demandée pendant les annonces : prend effet à leur fin.
 - [ ] Un joueur qui quitte puis revient retrouve rôle, numéro, chambre et objets ; la nuit, il revient dans sa chambre.
 - [ ] Un joueur tué hors ligne revient spectateur.
