@@ -3,6 +3,13 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Phase 9 — Stabilisation (1.0.0-rc.1)
+- Simulations de 200 parties complètes de 8 à 12 joueurs avec sauvegardes et restaurations en cours de partie.
+- Tests de sécurité (actions refusées sans effet, secrets) et de performance (tick, sauvegarde, routage vocal).
+- Corrections : la sauvegarde ne réencode plus l'état à chaque tick (compteur de révisions) et s'écrit en JSON (10 fois plus rapide) ; journal d'appels limité à 200 lignes par joueur.
+- README à jour (installation, commandes) ; build de distribution par tag `v<version>` (release GitHub) ; version 1.0.0-rc.1.
+- 16 nouveaux tests (201 au total).
+
 ### Phase 8 — Persistance et reprise
 - Fournisseur SQLite (`sqlite-jdbc` 3.55.0.0 embarqué) avec migrations versionnées et transactions ; repli en mode mémoire avec avertissement si la base est inutilisable.
 - Sauvegarde de l'état complet de la partie : écriture immédiate des changements critiques, horloge toutes les 30 s, sauvegarde supprimée en fin de partie.

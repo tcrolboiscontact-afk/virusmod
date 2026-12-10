@@ -25,6 +25,8 @@ public final class PhoneService {
 	public static final int MAX_MESSAGE_LENGTH = 200;
 	/** Messages kept per game, all players together (memory bound). */
 	static final int MAX_MESSAGES = 2_000;
+	/** Call log lines kept per player, oldest dropped first. */
+	static final int MAX_CALL_LOG = 200;
 
 	private final GameSession session;
 	private final BooleanSupplier paused;
@@ -132,7 +134,12 @@ public final class PhoneService {
 	}
 
 	private void log(UUID owner, String line) {
-		callLog.computeIfAbsent(owner, id -> new ArrayList<>()).add("Jour " + session.day() + " — " + line);
+		List<String> log = callLog.computeIfAbsent(owner, id -> new ArrayList<>());
+		log.add("Jour " + session.day() + " — " + line);
+		// Bounded: a player spamming calls cannot grow the state (and the save) without limit.
+		if (log.size() > MAX_CALL_LOG) {
+			log.remove(0);
+		}
 	}
 
 	// ----------------------------------------------------------------- calls

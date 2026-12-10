@@ -113,14 +113,33 @@ public final class GameEngine {
 			clock.resume();
 		}
 		LOGGER.info("Game {} created: {} players, {} spectators", session.id(), players.size(), plan.spectators().size());
-		events.post(new GameSessionCreatedEvent(session.id()));
+		post(new GameSessionCreatedEvent(session.id()));
 		clock.startPhase(settings.durationOf(GamePhase.REVEAL));
-		events.post(new GameStartedEvent(session.id()));
-		events.post(new GamePhaseChangedEvent(session.id(), null, GamePhase.REVEAL, 0));
+		post(new GameStartedEvent(session.id()));
+		post(new GamePhaseChangedEvent(session.id(), null, GamePhase.REVEAL, 0));
 		return session;
 	}
 
 	// ----------------------------------------------------------------- saved state (phase 8)
+
+	/** Increases on every change of the game's state except the passing of time (used to save at once). */
+	private long revision;
+
+	public long revision() {
+		return revision;
+	}
+
+	private void post(com.virus.core.event.GameEvent event) {
+		revision++;
+		events.post(event);
+	}
+
+	private ActionResult changed(ActionResult result) {
+		if (result.success()) {
+			revision++;
+		}
+		return result;
+	}
 
 	/** Version of {@link #exportState()}; a save with another version is not restored. */
 	public static final int STATE_VERSION = 1;
@@ -181,8 +200,9 @@ public final class GameEngine {
 		phone = restoredPhone;
 		pauseRequested = deferredPause;
 		clock.restore(duration, elapsed, wasPaused);
+		revision++;
 		LOGGER.info("Game {} restored: {} {}", session.id(), session.phase(), session.day());
-		events.post(new GameRestoredEvent(session.id()));
+		post(new GameRestoredEvent(session.id()));
 		return session;
 	}
 
@@ -212,7 +232,7 @@ public final class GameEngine {
 	private void notify(List<Notice> notices) {
 		for (Notice notice : notices) {
 			if (!notice.recipients().isEmpty()) {
-				events.post(new PrivateNoticeEvent(session.id(), notice.recipients(), notice.text()));
+				post(new PrivateNoticeEvent(session.id(), notice.recipients(), notice.text()));
 			}
 		}
 	}
@@ -236,24 +256,24 @@ public final class GameEngine {
 		int fromDay = session.day();
 		boolean carrierFound = false;
 		switch (from) {
-			case NIGHT -> events.post(new NightEndedEvent(session.id(), fromDay));
+			case NIGHT -> post(new NightEndedEvent(session.id(), fromDay));
 			case DAY -> {
 				notify(roleActions.cancelAll("fin de la journée"));
 				carrierFound = roleActions.onDayEnd(fromDay);
-				events.post(new DayEndedEvent(session.id(), fromDay));
+				post(new DayEndedEvent(session.id(), fromDay));
 			}
-			case ANNOUNCEMENTS -> events.post(new AnnouncementEndedEvent(session.id(), fromDay));
+			case ANNOUNCEMENTS -> post(new AnnouncementEndedEvent(session.id(), fromDay));
 			default -> {
 			}
 		}
 		session.setPhase(target, day);
 		clock.startPhaseWithCarry(session.settings().durationOf(target), carryMillis);
 		LOGGER.info("Phase {} (day {})", target, day);
-		events.post(new GamePhaseChangedEvent(session.id(), from, target, day));
+		post(new GamePhaseChangedEvent(session.id(), from, target, day));
 		switch (target) {
-			case NIGHT -> events.post(new NightStartedEvent(session.id(), day));
+			case NIGHT -> post(new NightStartedEvent(session.id(), day));
 			case DAY -> {
-				events.post(new DayStartedEvent(session.id(), day));
+				post(new DayStartedEvent(session.id(), day));
 				if (from == GamePhase.NIGHT && day == 1) {
 					rules.resolveInfectionVote();
 				}
@@ -266,16 +286,16 @@ public final class GameEngine {
 				notify(roleActions.onDayStart(day));
 			}
 			case ANNOUNCEMENTS -> {
-				events.post(new AnnouncementStartedEvent(session.id(), day));
+				post(new AnnouncementStartedEvent(session.id(), day));
 				List<RulesEngine.Elimination> shots = rules.eliminations().stream()
 						.filter(e -> e.day() == day && e.cause() != EliminationCause.VIRUS).toList();
 				announceEliminations(shots, "Annonces du jour " + day + " :");
 				if (shots.isEmpty()) {
-					events.post(new PublicAnnouncementEvent(session.id(), List.of("Annonces du jour " + day + " : aucune élimination par balle.")));
+					post(new PublicAnnouncementEvent(session.id(), List.of("Annonces du jour " + day + " : aucune élimination par balle.")));
 				}
 				// Vaccine §1: public, without the carrier's name.
 				if (carrierFound) {
-					events.post(new PublicAnnouncementEvent(session.id(), List.of("Le porteur d'anticorps a été trouvé.")));
+					post(new PublicAnnouncementEvent(session.id(), List.of("Le porteur d'anticorps a été trouvé.")));
 				}
 			}
 			default -> {
@@ -285,7 +305,7 @@ public final class GameEngine {
 		if (from == GamePhase.ANNOUNCEMENTS && pauseRequested) {
 			pauseRequested = false;
 			clock.pause();
-			events.post(new GamePausedEvent(session.id()));
+			post(new GamePausedEvent(session.id()));
 		}
 	}
 
@@ -301,7 +321,7 @@ public final class GameEngine {
 			session.player(elimination.playerId()).ifPresent(player -> lines.add("n° " + player.number() + " " + player.name()
 					+ " (" + player.publicRoleName() + ") — " + elimination.cause().publicText()));
 		}
-		events.post(new PublicAnnouncementEvent(session.id(), lines));
+		post(new PublicAnnouncementEvent(session.id(), lines));
 	}
 
 	/**
@@ -313,7 +333,7 @@ public final class GameEngine {
 		for (RulesEngine.Elimination elimination : outcome.eliminations()) {
 			roleActions.onEliminated(elimination.playerId());
 			notify(phone.drop(elimination.playerId(), "élimination"));
-			events.post(new PlayerEliminatedEvent(session.id(), elimination.playerId(), elimination.cause()));
+			post(new PlayerEliminatedEvent(session.id(), elimination.playerId(), elimination.cause()));
 		}
 		if (outcome.victory().isEmpty()) {
 			return false;
@@ -336,8 +356,8 @@ public final class GameEngine {
 			lines.add("n° " + player.number() + " " + player.name() + " : " + player.role().displayName()
 					+ (player.antibodyCarrier() ? " (porteur d'anticorps)" : "") + (player.alive() ? "" : " — mort"));
 		}
-		events.post(new GameEndedEvent(session.id(), result));
-		events.post(new FinalRevealEvent(session.id(), lines));
+		post(new GameEndedEvent(session.id(), result));
+		post(new FinalRevealEvent(session.id(), lines));
 		if (clock.paused()) {
 			clock.resume();
 		}
@@ -345,7 +365,7 @@ public final class GameEngine {
 		GamePhase from = session.phase();
 		session.setPhase(GamePhase.FINISHED, session.day());
 		clock.startPhaseWithCarry(GameSettings.FINAL_SCREEN_MILLIS, 0);
-		events.post(new GamePhaseChangedEvent(session.id(), from, GamePhase.FINISHED, session.day()));
+		post(new GamePhaseChangedEvent(session.id(), from, GamePhase.FINISHED, session.day()));
 	}
 
 	private Optional<String> actionRefusal() {
@@ -366,14 +386,14 @@ public final class GameEngine {
 		}
 		ActionResult result = rules.voteInfection(playerId, targetNumber, session.phase(), session.day());
 		if (result.success()) {
-			events.post(new PrivateNoticeEvent(session.id(), rules.terrorists(), "[Terroristes] " + result.message()));
+			post(new PrivateNoticeEvent(session.id(), rules.terrorists(), "[Terroristes] " + result.message()));
 		}
-		return result;
+		return changed(result);
 	}
 
 	public ActionResult inject(UUID playerId, int targetNumber) {
 		Optional<String> refusal = actionRefusal();
-		return refusal.map(ActionResult::refused).orElseGet(() -> rules.inject(playerId, targetNumber, session.phase()));
+		return changed(refusal.map(ActionResult::refused).orElseGet(() -> rules.inject(playerId, targetNumber, session.phase())));
 	}
 
 	public ActionResult shoot(UUID playerId, int targetNumber) {
@@ -385,7 +405,7 @@ public final class GameEngine {
 		if (outcome.result().success()) {
 			apply(outcome.outcome());
 		}
-		return outcome.result();
+		return changed(outcome.result());
 	}
 
 	// ----------------------------------------------------------------- phone (phase 7)
@@ -416,7 +436,7 @@ public final class GameEngine {
 		}
 		PhoneService.Result result = action.get();
 		notify(result.notices());
-		return result.result();
+		return changed(result.result());
 	}
 
 	// ----------------------------------------------------------------- role mechanics (phase 5)
@@ -463,7 +483,7 @@ public final class GameEngine {
 		if (result.vaccineCompleted()) {
 			apply(rules.vaccineCompleted());
 		}
-		return result.result();
+		return changed(result.result());
 	}
 
 	private ActionResult refusalOrOk(java.util.function.Supplier<Optional<String>> check) {
@@ -481,7 +501,7 @@ public final class GameEngine {
 		}
 		RoleActions.Result result = action.get();
 		notify(result.notices());
-		return result.result();
+		return changed(result.result());
 	}
 
 	/** GAME_FLOW §3: a player confirms the reveal once the minimum reading time has passed. */
@@ -498,6 +518,7 @@ public final class GameEngine {
 		}
 		if (!player.get().revealConfirmed()) {
 			session.update(player.get().withRevealConfirmed());
+			revision++;
 		}
 		if (session.players().stream().allMatch(SessionPlayer::revealConfirmed) && !clock.paused()) {
 			next(0);
@@ -532,7 +553,7 @@ public final class GameEngine {
 		notify(roleActions.cancelAll("pause"));
 		notify(phone.dropAll("pause"));
 		clock.pause();
-		events.post(new GamePausedEvent(session.id()));
+		post(new GamePausedEvent(session.id()));
 		return PauseOutcome.PAUSED;
 	}
 
@@ -548,7 +569,7 @@ public final class GameEngine {
 			return false;
 		}
 		clock.resume();
-		events.post(new GameResumedEvent(session.id()));
+		post(new GameResumedEvent(session.id()));
 		if (session.phase() == GamePhase.REVEAL && session.players().stream().allMatch(SessionPlayer::revealConfirmed)) {
 			next(0);
 		}
@@ -562,7 +583,7 @@ public final class GameEngine {
 		}
 		UUID id = session.id();
 		LOGGER.info("Game {} finished: {}", id, reason);
-		events.post(new GameFinishedEvent(id, reason));
+		post(new GameFinishedEvent(id, reason));
 		session = null;
 		rules = null;
 		roleActions = null;
@@ -585,14 +606,14 @@ public final class GameEngine {
 		Optional<SessionPlayer> player = session.player(playerId);
 		if (player.isEmpty()) {
 			session.addSpectator(playerId);
-			events.post(new PlayerBecameSpectatorEvent(session.id(), playerId));
+			post(new PlayerBecameSpectatorEvent(session.id(), playerId));
 			return ConnectionOutcome.SPECTATOR;
 		}
 		boolean wasDisconnected = !player.get().connected();
 		session.update(player.get().withConnection(ConnectionState.CONNECTED));
-		events.post(new PlayerConnectedEvent(session.id(), playerId));
+		post(new PlayerConnectedEvent(session.id(), playerId));
 		if (wasDisconnected) {
-			events.post(new PlayerReconnectedEvent(session.id(), playerId));
+			post(new PlayerReconnectedEvent(session.id(), playerId));
 		}
 		// VOICE_AND_COMMUNICATION §6: messages received while offline are delivered now.
 		notify(phone.deliverPending(playerId));
@@ -607,7 +628,7 @@ public final class GameEngine {
 		session.player(playerId).ifPresent(player -> {
 			session.update(player.withConnection(ConnectionState.DISCONNECTED));
 			notify(phone.drop(playerId, "déconnexion"));
-			events.post(new PlayerDisconnectedEvent(session.id(), playerId));
+			post(new PlayerDisconnectedEvent(session.id(), playerId));
 		});
 	}
 

@@ -49,6 +49,9 @@
 - [ ] Mettre en place les tests d'intégration Fabric.
 
 ## Validation finale
+- [x] Tests automatisés de parties complètes à 8 et 12 joueurs, de sécurité et de performance (phase 9).
+- [x] Phase 9 : décisions de Tim (1A 2A 3A).
+- [ ] V1 finale 1.0.0 : après une vraie partie à 8 et une à 12 joueurs sans bug bloquant, puis tag `v1.0.0`.
 - [ ] Exécuter les tests sur serveur intégré.
 - [ ] Exécuter les tests sur serveur dédié local.
 - [ ] Exécuter les tests sur serveur dédié distant.

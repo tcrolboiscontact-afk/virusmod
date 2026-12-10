@@ -6,7 +6,6 @@ import com.virus.game.GameEngine;
 import com.virus.game.GameEvents.GameFinishedEvent;
 import com.virus.game.GameSession;
 import com.virus.game.TimeSource;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
@@ -52,7 +51,7 @@ public final class GameSaves {
 	private String problem;
 	private long startedAt;
 
-	private String lastCritical;
+	private long lastRevision = -1;
 	private long lastSaveAt;
 	private long createdAt;
 	private boolean failing;
@@ -128,7 +127,7 @@ public final class GameSaves {
 			Map<String, Object> state = codec.decode(pending.state());
 			GameSession session = engine.restore(state);
 			createdAt = pending.createdAt();
-			lastCritical = critical(state);
+			lastRevision = engine.revision();
 			lastSaveAt = time.nowMillis();
 			pending = null;
 			status = Status.NONE;
@@ -169,26 +168,26 @@ public final class GameSaves {
 		if (!engine.isRunning() || !durable) {
 			return;
 		}
-		Map<String, Object> state = engine.exportState();
-		String critical = critical(state);
-		if (!critical.equals(lastCritical) || now - lastSaveAt >= intervalMillis) {
-			write(state, critical, now);
+		// The revision tells a critical change without exporting the state at every tick.
+		if (engine.revision() != lastRevision || now - lastSaveAt >= intervalMillis) {
+			write(now);
 		}
 	}
 
 	/** Writes the running game now (server stopping). */
 	public void flush() {
 		if (durable && engine.isRunning()) {
-			Map<String, Object> state = engine.exportState();
-			write(state, critical(state), time.nowMillis());
+			write(time.nowMillis());
 		}
 	}
 
-	private void write(Map<String, Object> state, String critical, long now) {
+	private void write(long now) {
+		long revision = engine.revision();
+		Map<String, Object> state = engine.exportState();
 		GameSession session = engine.session().orElseThrow();
 		long wallClock = System.currentTimeMillis();
-		if (createdAt == 0 || lastCritical == null) {
-			createdAt = createdAt == 0 ? wallClock : createdAt;
+		if (createdAt == 0) {
+			createdAt = wallClock;
 		}
 		try {
 			store.save(new SavedGame(session.id(), session.phase().name(), session.day(), worldId.get(), GameEngine.STATE_VERSION,
@@ -204,24 +203,17 @@ public final class GameSaves {
 			}
 		}
 		// Even after a failure: retried at the next change or interval, not on every tick.
-		lastCritical = critical;
+		lastRevision = revision;
 		lastSaveAt = now;
 	}
 
 	private void discardSave() {
-		lastCritical = null;
+		lastRevision = -1;
 		createdAt = 0;
 		try {
 			store.clear();
 		} catch (RuntimeException exception) {
 			LOGGER.error("Cannot delete the saved game", exception);
 		}
-	}
-
-	/** The state without the clock: what changes only through actions and phase transitions. */
-	private String critical(Map<String, Object> state) {
-		Map<String, Object> copy = new LinkedHashMap<>(state);
-		copy.remove("clock");
-		return codec.encode(copy);
 	}
 }

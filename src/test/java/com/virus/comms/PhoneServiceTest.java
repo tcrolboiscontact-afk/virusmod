@@ -116,4 +116,13 @@ class PhoneServiceTest {
 		assertFalse(phone.call(id(session, 1), 4).result().success());
 		assertFalse(phone.send(id(session, 1), 4, "x").result().success());
 	}
+
+	@Test
+	void callLogIsBounded() {
+		for (int i = 0; i < PhoneService.MAX_CALL_LOG + 50; i++) {
+			phone.call(id(session, 1), 4);
+			phone.hangUp(id(session, 1));
+		}
+		assertEquals(PhoneService.MAX_CALL_LOG, phone.callLog(id(session, 4)).size());
+	}
 }

@@ -1,20 +1,80 @@
 package com.virus.persistence.game;
 
+import java.util.List;
 import java.util.Map;
-import org.snakeyaml.engine.v2.api.Dump;
-import org.snakeyaml.engine.v2.api.DumpSettings;
 import org.snakeyaml.engine.v2.api.Load;
 import org.snakeyaml.engine.v2.api.LoadSettings;
-import org.snakeyaml.engine.v2.common.FlowStyle;
 
-/** Text form of a saved game state (plain maps, lists and scalars), in YAML. */
+/**
+ * Text form of a saved game state (plain maps, lists and scalars). Written as JSON by a small writer
+ * (fast enough to save at every critical change), read back with the safe YAML 1.2 loader, JSON being a
+ * subset of YAML 1.2.
+ */
 public final class GameStateCodec {
 	private static final int MAX_STATE_CHARS = 4 * 1024 * 1024;
 
-	private final DumpSettings dumpSettings = DumpSettings.builder().setDefaultFlowStyle(FlowStyle.FLOW).setDereferenceAliases(true).build();
-
 	public String encode(Map<String, Object> state) {
-		return new Dump(dumpSettings).dumpToString(state);
+		StringBuilder out = new StringBuilder(4096);
+		write(out, state);
+		return out.toString();
+	}
+
+	private static void write(StringBuilder out, Object value) {
+		if (value == null) {
+			out.append("null");
+		} else if (value instanceof String text) {
+			string(out, text);
+		} else if (value instanceof Boolean || value instanceof Integer || value instanceof Long || value instanceof Short
+				|| value instanceof Byte) {
+			out.append(value);
+		} else if (value instanceof Map<?, ?> map) {
+			out.append('{');
+			boolean first = true;
+			for (Map.Entry<?, ?> entry : map.entrySet()) {
+				if (!first) {
+					out.append(',');
+				}
+				first = false;
+				string(out, String.valueOf(entry.getKey()));
+				out.append(':');
+				write(out, entry.getValue());
+			}
+			out.append('}');
+		} else if (value instanceof List<?> list) {
+			out.append('[');
+			for (int i = 0; i < list.size(); i++) {
+				if (i > 0) {
+					out.append(',');
+				}
+				write(out, list.get(i));
+			}
+			out.append(']');
+		} else {
+			throw new IllegalArgumentException("Unsupported value in a saved state: " + value.getClass().getName());
+		}
+	}
+
+	private static void string(StringBuilder out, String text) {
+		out.append('"');
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			switch (c) {
+				case '"' -> out.append("\\\"");
+				case '\\' -> out.append("\\\\");
+				case '\n' -> out.append("\\n");
+				case '\r' -> out.append("\\r");
+				case '\t' -> out.append("\\t");
+				default -> {
+					// Control and non-ASCII characters are escaped: the text stays plain ASCII.
+					if (c < 0x20 || c > 0x7e) {
+						out.append(String.format("\\u%04x", (int) c));
+					} else {
+						out.append(c);
+					}
+				}
+			}
+		}
+		out.append('"');
 	}
 
 	/** @throws IllegalArgumentException when the text is not a valid state */

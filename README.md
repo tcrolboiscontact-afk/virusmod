@@ -3,19 +3,29 @@
 Mod Minecraft Java multijoueur inspiré de l'épreuve « Virus » de l'émission *The Devil's Plan*. Le projet vise une expérience sociale à rôles secrets, construite autour d'une carte dédiée, de phases jour/nuit, de communications privées, d'enquêtes et de conditions de victoire individuelles et collectives.
 
 ## État du projet
-**Phase actuelle : phase 1 — socle technique.** Le mod démarre, charge et valide sa configuration et expose des commandes de diagnostic. Aucune mécanique de jeu n'est encore implémentée.
+**Phase actuelle : phase 9 — stabilisation (version 1.0.0-rc.1 candidate).** Toutes les mécaniques de la V1 sont implémentées : lobby et lancement, session et phases jour/nuit, règles d'infection et de victoire, rôles, interfaces (HUD, téléphone, terminaux, mini-jeux, caméras), communications avec Simple Voice Chat, persistance SQLite et reprise après crash. Restent les parties réelles à 8 et 12 joueurs (voir `TODO.md`).
+
+## Installation (serveur et clients)
+- Serveur et chaque client : Minecraft Java 26.2, Fabric Loader 0.20.1, Fabric API 0.161.1+26.2, Simple Voice Chat 2.6.27+26.2 et le jar `virus-<version>.jar` (onglet *Actions* de GitHub ou page *Releases*).
+- Au premier démarrage, la configuration est créée dans `config/virus/` et la base SQLite dans `virus/virus.db` (dossier du serveur).
+- La carte se prépare avec `/virus area|room|marker|map` (voir `docs/04-gameplay-systems/MAP_SPECIFICATION.md`).
+
+## Commandes
+- Joueurs : `/virus ready`, `/virus confirm`, touche **P** pour le téléphone ; les objets de rôle et les terminaux s'utilisent clic droit.
+- Hôtes (OP niveau 2) : `/virus lobby`, `/virus lobby check`, `/virus start`, `/virus game`, `/virus skip`, `/virus pause`, `/virus resume`, `/virus stop`, `/virus admin`, `/virus recovery [resume|restart]`, `/virus version`, `/virus diag`, `/virus config validate|reload`.
+- Commandes de test (remplacées par les objets et écrans en jeu) : `/virus vote|inject|shoot|medical|investigate|sample|give|analyze|clone|notes`.
 
 ## Développement
 Prérequis : JDK 25. Versions figées : voir `docs/03-technical/COMPATIBILITY_MATRIX.md`.
 
 ```bash
 ./gradlew build       # compile, teste et produit build/libs/virus-<version>.jar
-./gradlew test        # tests unitaires
+./gradlew test        # tests unitaires et simulations de parties
 ./gradlew runClient   # client de développement (serveur intégré)
 ./gradlew runServer   # serveur dédié de développement
 ```
 
-Au premier démarrage, les fichiers de configuration sont créés dans `config/virus/`. Commandes (OP) : `/virus version`, `/virus diag`, `/virus config validate`, `/virus config reload`.
+Une version publiée se crée en poussant un tag `v<version>` : la CI construit le jar et l'attache à une release GitHub.
 
 ## Cibles décidées
 - Minecraft Java : 26.2 (vérifiée le 2026-12-09).
