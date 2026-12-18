@@ -38,6 +38,8 @@ public final class ConfigParser {
 		VirusConfig.LobbyConfig lobby = defaults.lobby();
 		VirusConfig.CommunicationConfig communication = defaults.communication();
 		VirusConfig.PersistenceConfig persistence = defaults.persistence();
+		VirusConfig.WorldConfig world = defaults.world();
+		VirusConfig.SkinsConfig skins = defaults.skins();
 
 		for (ConfigFile file : ConfigFile.values()) {
 			ConfigNode node = openRoot(file, sources.get(file), issues);
@@ -50,11 +52,13 @@ public final class ConfigParser {
 				case LOBBY -> lobby = parseLobby(node, defaults.lobby());
 				case COMMUNICATION -> communication = parseCommunication(node, defaults.communication());
 				case PERSISTENCE -> persistence = parsePersistence(node, defaults.persistence());
+				case WORLD -> world = parseWorld(node, defaults.world());
+				case SKINS -> skins = parseSkins(node, defaults.skins());
 			}
 			node.reportUnknownKeys();
 		}
 
-		VirusConfig config = new VirusConfig(server, gameplay, lobby, communication, persistence);
+		VirusConfig config = new VirusConfig(server, gameplay, lobby, communication, persistence, world, skins);
 		ValidationReport report = new ValidationReport(issues).merge(validator.validate(config));
 		return new ConfigLoadResult(config, report);
 	}
@@ -169,5 +173,27 @@ public final class ConfigParser {
 						sqlite.intValue("snapshot_interval_seconds", d.sqlite().snapshotIntervalSeconds())),
 				new VirusConfig.MemoryConfig(
 						memory.booleanValue("warn_host_on_start", d.memory().warnHostOnStart())));
+	}
+
+	private static VirusConfig.WorldConfig parseWorld(ConfigNode node, VirusConfig.WorldConfig d) {
+		return new VirusConfig.WorldConfig(
+				node.booleanValue("hide_name_tags", d.hideNameTags()),
+				node.booleanValue("disable_mob_spawning", d.disableMobSpawning()),
+				node.booleanValue("protect_world", d.protectWorld()),
+				node.booleanValue("allow_doors", d.allowDoors()));
+	}
+
+	private static VirusConfig.SkinsConfig parseSkins(ConfigNode node, VirusConfig.SkinsConfig d) {
+		boolean enabled = node.booleanValue("enabled", d.enabled());
+		java.util.List<VirusConfig.SkinEntry> entries = new java.util.ArrayList<>();
+		for (ConfigNode entry : node.mapList("list")) {
+			String id = entry.stringValue("id", "");
+			entries.add(new VirusConfig.SkinEntry(
+					id,
+					entry.stringValue("name", id),
+					entry.stringValue("texture", id),
+					entry.enumValue("model", VirusConfig.SkinModel.class, VirusConfig.SkinModel.WIDE)));
+		}
+		return new VirusConfig.SkinsConfig(enabled, entries);
 	}
 }

@@ -35,4 +35,7 @@ public final class ConfigLimits {
 
 	/** GAME_CONFIGURATION §11 / DECISION_REGISTER: clock snapshot every 30 s. */
 	public static final int DECIDED_SNAPSHOT_INTERVAL_SECONDS = 30;
+
+	/** GAMEPLAY_SYSTEMS §18 (request of 2026-12-18): a list of 12 roleplay skins, one per player. */
+	public static final int SKIN_COUNT = 12;
 }

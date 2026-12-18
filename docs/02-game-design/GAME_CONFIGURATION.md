@@ -17,6 +17,8 @@ config/virus/
   lobby.yml
   communication.yml
   persistence.yml
+  world.yml   # protections du monde (2026-12-18)
+  skins.yml   # skins roleplay (2026-12-18)
   maps/
     mansion/
       map.yml
@@ -90,6 +92,26 @@ persistence:
   memory:
     warn_host_on_start: true
 ```
+
+## 7 bis. Exemples world.yml et skins.yml (2026-12-18)
+Voir `GAMEPLAY_SYSTEMS.md` §18. Ces réglages sont lus au démarrage du serveur et à la connexion de chaque joueur.
+```yaml
+world:
+  hide_name_tags: true       # aucun pseudo au-dessus des têtes
+  disable_mob_spawning: true # aucun spawn de mobs (règles de jeu du monde modifiées)
+  protect_world: true        # hors créatif : ni casser, ni poser, ni utiliser blocs et entités
+  allow_doors: true          # portes, trappes et portillons utilisables pour circuler
+```
+```yaml
+skins:
+  enabled: true
+  list:                      # 12 entrées ; seules les 12 premières sont utilisées
+    - id: skin_01            # a-z, 0-9, _ ; unique
+      name: "Personnage 1"
+      texture: skin_01       # assets/virus/textures/entity/skins/skin_01.png
+      model: WIDE            # WIDE (bras larges) ou SLIM (bras fins)
+```
+Validation : liste vide avec `enabled: true`, identifiant en double ou nom de texture invalide = erreur bloquante ; moins de 12 skins = avertissement (des joueurs partageraient un skin).
 
 ## 8. Paramètres modifiables par l'hôte
 Avant le lancement, l'hôte peut modifier uniquement :

@@ -54,6 +54,7 @@ public final class GameWorldAdapter {
 	private UiBridge ui;
 	private RoleItems items;
 	private VoiceBridge voice;
+	private SkinBridge skins;
 	private int ticks;
 
 	public GameWorldAdapter(VirusContext context) {
@@ -74,10 +75,11 @@ public final class GameWorldAdapter {
 	}
 
 	/** Wires the interface bridge and the role items (created after this adapter). */
-	public void bind(UiBridge bridge, RoleItems roleItems, VoiceBridge voiceBridge) {
+	public void bind(UiBridge bridge, RoleItems roleItems, VoiceBridge voiceBridge, SkinBridge skinBridge) {
 		this.ui = bridge;
 		this.items = roleItems;
 		this.voice = voiceBridge;
+		this.skins = skinBridge;
 	}
 
 	public void attach(MinecraftServer minecraftServer) {
@@ -195,7 +197,7 @@ public final class GameWorldAdapter {
 		online(event.playerId()).ifPresent(player -> {
 			// GAME_RULES §6: a shot victim leaves a body until the end-of-day announcements.
 			if (event.cause() != EliminationCause.VIRUS) {
-				corpses.spawn(player);
+				corpses.spawn(player, skins == null ? Optional.empty() : skins.bodyProfile(player.getUUID()));
 			}
 			resetPlayer(player);
 			player.setGameMode(GameType.SPECTATOR);

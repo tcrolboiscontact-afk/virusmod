@@ -9,7 +9,9 @@ public record VirusConfig(
 		GameplayConfig gameplay,
 		LobbyConfig lobby,
 		CommunicationConfig communication,
-		PersistenceConfig persistence) {
+		PersistenceConfig persistence,
+		WorldConfig world,
+		SkinsConfig skins) {
 
 	public static VirusConfig defaults() {
 		return new VirusConfig(
@@ -24,7 +26,9 @@ public record VirusConfig(
 				new PersistenceConfig(
 						PersistenceProviderType.SQLITE,
 						new SqliteConfig("virus/virus.db", 30),
-						new MemoryConfig(true)));
+						new MemoryConfig(true)),
+				new WorldConfig(true, true, true, true),
+				SkinsConfig.placeholders());
 	}
 
 	public record ServerConfig(
@@ -96,5 +100,47 @@ public record VirusConfig(
 	}
 
 	public record MemoryConfig(boolean warnHostOnStart) {
+	}
+
+	/**
+	 * World protections applied in the lobby and during a game (GAMEPLAY_SYSTEMS §18).
+	 *
+	 * @param hideNameTags      no name above players' heads (nothing seen through walls)
+	 * @param disableMobSpawning no passive or hostile mob spawns (game rules)
+	 * @param protectWorld      players outside creative mode cannot break, place or use blocks and entities
+	 * @param allowDoors        doors, trapdoors and fence gates stay usable (bedroom doors still lock at night)
+	 */
+	public record WorldConfig(boolean hideNameTags, boolean disableMobSpawning, boolean protectWorld, boolean allowDoors) {
+	}
+
+	/** Roleplay skins drawn at random (GAMEPLAY_SYSTEMS §18). */
+	public record SkinsConfig(boolean enabled, java.util.List<SkinEntry> list) {
+		public SkinsConfig {
+			list = java.util.List.copyOf(list);
+		}
+
+		/** Twelve placeholder skins shipped with the mod, to be replaced by the real roleplay skins. */
+		public static SkinsConfig placeholders() {
+			java.util.List<SkinEntry> entries = new java.util.ArrayList<>();
+			for (int index = 1; index <= 12; index++) {
+				String id = String.format("skin_%02d", index);
+				entries.add(new SkinEntry(id, "Personnage " + index, id, SkinModel.WIDE));
+			}
+			return new SkinsConfig(true, entries);
+		}
+	}
+
+	/**
+	 * One roleplay skin.
+	 *
+	 * @param texture PNG file name, without extension, under {@code assets/virus/textures/entity/skins/}
+	 */
+	public record SkinEntry(String id, String name, String texture, SkinModel model) {
+	}
+
+	/** Player model of a skin: wide (classic) or slim arms. */
+	public enum SkinModel {
+		WIDE,
+		SLIM
 	}
 }

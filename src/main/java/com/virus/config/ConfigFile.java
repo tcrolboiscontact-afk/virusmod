@@ -6,7 +6,9 @@ public enum ConfigFile {
 	GAMEPLAY("gameplay.yml", "gameplay"),
 	LOBBY("lobby.yml", "lobby"),
 	COMMUNICATION("communication.yml", "communication"),
-	PERSISTENCE("persistence.yml", "persistence");
+	PERSISTENCE("persistence.yml", "persistence"),
+	WORLD("world.yml", "world"),
+	SKINS("skins.yml", "skins");
 
 	private final String fileName;
 	private final String rootKey;

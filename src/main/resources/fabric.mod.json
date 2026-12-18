@@ -11,6 +11,12 @@
 		"client": ["com.virus.client.VirusModClient"],
 		"voicechat": ["com.virus.integration.voice.VirusVoicePlugin"]
 	},
+	"mixins": [
+		{
+			"config": "virus.client.mixins.json",
+			"environment": "client"
+		}
+	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.2",

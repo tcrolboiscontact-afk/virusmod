@@ -72,10 +72,20 @@ La partie s'arrête à la première victoire acquise, à tout moment. Plusieurs 
 SQLite ou mémoire derrière une abstraction. Persister uniquement les données nécessaires à la reprise. En mémoire, crash ou arrêt = perte de session. Les opérations critiques doivent être idempotentes.
 
 ## 15. Corps
-Une victime de tir laisse au sol une entité affichant son skin. Le corps n'a aucune interaction de gameplay et est retiré lors des annonces de fin de journée.
+Une victime de tir laisse au sol une entité affichant son skin (son skin roleplay quand les skins roleplay sont activés, voir §18). Le corps n'a aucune interaction de gameplay et est retiré lors des annonces de fin de journée.
 
 ## 16. Caméras
 Une salle de la carte contient des moniteurs reliés à plusieurs caméras réparties sur la carte (marqueurs `CAMERA`, posés par le propriétaire de la carte). Tout joueur vivant peut les utiliser librement en journée : vue en direct depuis la caméra choisie, sans le son ; le joueur reste immobile devant le moniteur et peut quitter à tout moment.
 
 ## 17. Points résolus le 2026-12-09
 Seringue sur cible non infectée, vocal pendant pause, arbitrage des actions simultanées, analyse pendant déconnexion et mini-jeux : voir `GAME_RULES.md`, `ROLES_SPECIFICATION.md` et `GAME_FLOW.md`.
+
+## 18. Skins roleplay, pseudos, mobs et protection du monde
+Demandes de Tim du 2026-12-18. Les points marqués *provisoire* sont des interprétations à confirmer (voir `DECISION_REGISTER.md`).
+
+- **Skins roleplay** : chaque joueur reçoit un skin tiré au hasard dans une liste de 12 (`skins.yml`). Dans le lobby, le tirage prend un skin parmi les moins utilisés : 12 joueurs ont 12 skins différents. Au lancement d'une partie, les skins sont redistribués à partir de l'identifiant de la partie et du numéro public : chaque participant a un skin distinct, conservé toute la partie (reconnexion et reprise après crash comprises). Le serveur choisit, le client affiche (mod client obligatoire) : modèle du joueur, bras en vue à la première personne et liste des joueurs ; ni cape ni élytre. Le corps d'une victime de tir porte son skin roleplay. *Provisoire* : nouveau tirage à chaque partie ; les spectateurs gardent leur skin du lobby.
+- **Textures** : fichiers PNG 64×64 au format skin Minecraft, rangés dans `assets/virus/textures/entity/skins/` du mod (ou d'un pack de ressources qui les remplace). Les 12 skins fournis sont des emplacements provisoires (silhouettes de couleur).
+- **Pseudos** : aucun pseudo au-dessus des têtes, ni dans le lobby ni pendant la partie (équipe de tableau de score `virus_hidden`, affichage des noms « jamais »). *Provisoire* : la liste des joueurs (Tab), le chat et le téléphone affichent toujours les pseudos.
+- **Mobs** : aucun spawn de mobs passifs ou hostiles. Les règles de jeu du monde sont désactivées au démarrage (`spawn_mobs`, `spawn_monsters`, patrouilles, phantoms, marchands ambulants, wardens, spawners, raids) et les autres arrivées de mobs (reproduction, golems, conversions…) sont refusées. *Provisoire* : les mobs déjà présents dans le monde (décor) sont conservés ; les commandes et les œufs utilisés en créatif restent possibles.
+- **Protection du monde**, dans le lobby et pendant la partie, pour tout joueur hors mode créatif : impossible de casser ou poser des blocs, d'utiliser les blocs interactifs (boutons, leviers, coffres, pots de fleurs, lits, établis…), d'utiliser ou de frapper les entités autres que les joueurs (armor stands, cadres, tableaux, corps, bateaux…) et d'utiliser les objets autres que les objets de rôle et la nourriture (seaux, œufs, perles…). Restent possibles : terminaux de la carte, objets de rôle (cibles joueurs), portes, trappes et portillons pour circuler (les portes des chambres restent verrouillées la nuit). *Provisoire* : le mode créatif sert d'exemption pour préparer la carte ; portes utilisables par défaut (`allow_doors`).
+- Réglages : `world.yml` (`hide_name_tags`, `disable_mob_spawning`, `protect_world`, `allow_doors`) et `skins.yml`.

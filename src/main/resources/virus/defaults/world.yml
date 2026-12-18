@@ -1,0 +1,13 @@
+# VIRUS — protections du monde, dans le lobby et pendant la partie
+# (docs/04-gameplay-systems/GAMEPLAY_SYSTEMS.md §18)
+world:
+  # Aucun pseudo au-dessus des têtes (rien ne se voit à travers les murs).
+  hide_name_tags: true
+  # Aucun spawn de mobs, passifs comme hostiles (règles de jeu du monde modifiées au démarrage).
+  disable_mob_spawning: true
+  # Les joueurs hors mode créatif ne peuvent ni casser ni poser de blocs, ni utiliser les blocs
+  # interactifs, armor stands, cadres, pots de fleurs, etc. Les terminaux du jeu restent utilisables.
+  protect_world: true
+  # Portes, trappes et portillons restent utilisables pour circuler (les portes des chambres
+  # restent verrouillées la nuit). false = toutes les portes sont bloquées.
+  allow_doors: true

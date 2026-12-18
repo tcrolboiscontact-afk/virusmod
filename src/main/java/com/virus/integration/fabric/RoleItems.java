@@ -74,6 +74,11 @@ public final class RoleItems {
 		this.world = world;
 	}
 
+	/** True for an item standing for a role resource (pistol, revolver, syringe, vial, sample). */
+	public static boolean isRoleItem(ItemStack stack) {
+		return Kind.of(stack).isPresent();
+	}
+
 	private GameEngine engine() {
 		return context.engine();
 	}
