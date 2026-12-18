@@ -107,8 +107,8 @@ public record VirusConfig(
 	 *
 	 * @param hideNameTags      no name above players' heads (nothing seen through walls)
 	 * @param disableMobSpawning no passive or hostile mob spawns (game rules)
-	 * @param protectWorld      players outside creative mode cannot break, place or use blocks and entities
-	 * @param allowDoors        doors, trapdoors and fence gates stay usable (bedroom doors still lock at night)
+	 * @param protectWorld      players neither in creative mode nor operators cannot break, place or use blocks and entities
+	 * @param allowDoors        doors and trapdoors stay usable (bedroom doors still lock at night)
 	 */
 	public record WorldConfig(boolean hideNameTags, boolean disableMobSpawning, boolean protectWorld, boolean allowDoors) {
 	}

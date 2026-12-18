@@ -5,9 +5,10 @@ world:
   hide_name_tags: true
   # Aucun spawn de mobs, passifs comme hostiles (règles de jeu du monde modifiées au démarrage).
   disable_mob_spawning: true
-  # Les joueurs hors mode créatif ne peuvent ni casser ni poser de blocs, ni utiliser les blocs
+  # Les joueurs ni en mode créatif ni opérateurs ne peuvent ni casser ni poser de blocs, ni utiliser les blocs
   # interactifs, armor stands, cadres, pots de fleurs, etc. Les terminaux du jeu restent utilisables.
   protect_world: true
-  # Portes, trappes et portillons restent utilisables pour circuler (les portes des chambres
-  # restent verrouillées la nuit). false = toutes les portes sont bloquées.
+  # Portes et trappes restent utilisables pour circuler (les portes des chambres restent
+  # verrouillées la nuit) ; les portillons sont bloqués, sauf s'ils sont des portes de la carte.
+  # false = portes et trappes bloquées aussi.
   allow_doors: true

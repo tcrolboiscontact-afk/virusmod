@@ -25,7 +25,7 @@
 - [x] Définir les règles de transfert ou d'absence de l'hôte.
 - [ ] Choisir les emplacements des caméras sur la carte (propriétaire de la carte).
 
-- [ ] Confirmer les interprétations du 2026-12-18 (skins, pseudos, mobs, protection) listées dans `DECISION_REGISTER.md`.
+- [x] Confirmer les interprétations du 2026-12-18 (skins, pseudos, mobs, protection) : tranché par Tim le jour même.
 - [ ] Fournir les 12 skins roleplay (PNG 64×64, modèle large ou fin) pour remplacer les emplacements provisoires.
 
 ## Architecture et réalisation

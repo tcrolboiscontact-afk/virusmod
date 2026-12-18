@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.PlayerSkin;
  */
 public final class RoleplaySkins {
 	private static final Map<UUID, PlayerSkin> SKINS = new HashMap<>();
+	private static final Map<UUID, String> NAMES = new HashMap<>();
 	private static final Map<Identifier, Boolean> TEXTURE_PRESENT = new HashMap<>();
 
 	private RoleplaySkins() {
@@ -25,7 +26,10 @@ public final class RoleplaySkins {
 
 	static void apply(VirusPayloads.Skins payload) {
 		SKINS.clear();
+		NAMES.clear();
 		for (int i = 0; i < payload.players().size(); i++) {
+			// The player list never shows the real name of a player who has a roleplay skin.
+			NAMES.put(payload.players().get(i), payload.names().get(i));
 			ClientAsset.ResourceTexture texture = new ClientAsset.ResourceTexture(
 					Identifier.fromNamespaceAndPath("virus", "entity/skins/" + payload.textures().get(i)));
 			if (!exists(texture.texturePath())) {
@@ -39,6 +43,12 @@ public final class RoleplaySkins {
 
 	static void clear() {
 		SKINS.clear();
+		NAMES.clear();
+	}
+
+	/** Roleplay name shown in the player list (Tab) in place of the player's name. */
+	public static Optional<String> nameOf(UUID playerId) {
+		return Optional.ofNullable(NAMES.get(playerId));
 	}
 
 	/** Roleplay skin of a player, if the server gave them one. */

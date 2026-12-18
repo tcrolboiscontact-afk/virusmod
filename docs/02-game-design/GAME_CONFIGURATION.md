@@ -99,15 +99,15 @@ Voir `GAMEPLAY_SYSTEMS.md` §18. Ces réglages sont lus au démarrage du serveur
 world:
   hide_name_tags: true       # aucun pseudo au-dessus des têtes
   disable_mob_spawning: true # aucun spawn de mobs (règles de jeu du monde modifiées)
-  protect_world: true        # hors créatif : ni casser, ni poser, ni utiliser blocs et entités
-  allow_doors: true          # portes, trappes et portillons utilisables pour circuler
+  protect_world: true        # sauf créatif et opérateurs : ni casser, ni poser, ni utiliser blocs et entités
+  allow_doors: true          # portes et trappes utilisables pour circuler (portillons bloqués)
 ```
 ```yaml
 skins:
   enabled: true
   list:                      # 12 entrées ; seules les 12 premières sont utilisées
     - id: skin_01            # a-z, 0-9, _ ; unique
-      name: "Personnage 1"
+      name: "Personnage 1"   # affiché à la place du pseudo dans la liste Tab
       texture: skin_01       # assets/virus/textures/entity/skins/skin_01.png
       model: WIDE            # WIDE (bras larges) ou SLIM (bras fins)
 ```

@@ -42,7 +42,7 @@ class ProtectionPolicyTest {
 	}
 
 	@Test
-	void creativeModeAndDisabledProtectionAllowEverything() {
+	void exemptPlayersAndDisabledProtectionAllowEverything() {
 		for (ProtectionPolicy.Action action : ProtectionPolicy.Action.values()) {
 			for (ProtectionPolicy.Target target : ProtectionPolicy.Target.values()) {
 				assertTrue(ProtectionPolicy.allows(ON, true, action, target, true));

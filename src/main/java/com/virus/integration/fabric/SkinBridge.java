@@ -25,7 +25,8 @@ import org.slf4j.Logger;
 
 /**
  * Roleplay skins (GAMEPLAY_SYSTEMS §18): draws them with {@link SkinAssignmentService} and sends the
- * table to every client, which shows the skin in place of the player's own (client mixin). The
+ * table to every client, which shows the skin in place of the player's own and the skin's name in
+ * place of the player's name in the player list (client mixins). The
  * same skin is given to the body of a shot victim, so the body matches what players saw.
  */
 public final class SkinBridge {
@@ -107,14 +108,16 @@ public final class SkinBridge {
 		List<UUID> players = new ArrayList<>();
 		List<String> textures = new ArrayList<>();
 		List<Boolean> slim = new ArrayList<>();
+		List<String> names = new ArrayList<>();
 		for (ServerPlayer online : server.getPlayerList().getPlayers()) {
 			skins.skinOf(online.getUUID()).ifPresent(skin -> {
 				players.add(online.getUUID());
 				textures.add(skin.texture());
 				slim.add(skin.model() == VirusConfig.SkinModel.SLIM);
+				names.add(skin.name());
 			});
 		}
-		VirusPayloads.Skins payload = new VirusPayloads.Skins(players, textures, slim);
+		VirusPayloads.Skins payload = new VirusPayloads.Skins(players, textures, slim, names);
 		for (ServerPlayer online : server.getPlayerList().getPlayers()) {
 			UiBridge.send(online, payload);
 		}

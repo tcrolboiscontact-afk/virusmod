@@ -5,9 +5,9 @@ Toutes les évolutions notables du projet sont consignées ici.
 ## [Unreleased]
 ### Skins roleplay, pseudos, mobs et protection du monde (demandes du 2026-12-18)
 - Skins roleplay : 12 skins configurables (`skins.yml`), tirage distinct dans le lobby, redistribution reproductible au lancement (identifiant de partie + numéro), affichage côté client (mixin `PlayerInfo#getSkin`), corps des victimes au skin roleplay. 12 textures provisoires.
-- Pseudos masqués au-dessus des têtes (équipe `virus_hidden`).
+- Pseudos masqués au-dessus des têtes (équipe `virus_hidden`) et remplacés par le nom du personnage dans la liste Tab (mixin `PlayerInfo#getTabListDisplayName`) ; vrais pseudos sur les téléphones seulement.
 - Aucun spawn de mobs : règles de jeu du monde désactivées au démarrage, autres arrivées de mobs refusées.
-- Protection du monde hors créatif, lobby et partie : blocs, blocs interactifs, armor stands, cadres, pots de fleurs, entités et objets protégés ; terminaux, objets de rôle et portes restent utilisables (`world.yml`).
+- Protection du monde pour les joueurs ni créatifs ni opérateurs, lobby et partie : blocs, blocs interactifs, portillons, armor stands, cadres, pots de fleurs, entités et objets protégés ; terminaux, objets de rôle, portes et trappes restent utilisables (`world.yml`).
 - 16 nouveaux tests (`SkinAssignmentServiceTest`, `ProtectionPolicyTest`, `ConfigParserTest`).
 
 ### Tests en vraie partie

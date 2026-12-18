@@ -1,5 +1,6 @@
 # VIRUS — skins roleplay tirés au hasard (docs/04-gameplay-systems/GAMEPLAY_SYSTEMS.md §18)
 # Chaque joueur reçoit un skin de cette liste, distinct des autres tant que possible.
+# name = nom affiché à la place du pseudo dans la liste des joueurs (Tab).
 # texture = nom du fichier PNG 64x64 (sans .png) rangé dans assets/virus/textures/entity/skins/
 #           du mod (ou d'un pack de ressources qui le remplace) ; model = WIDE (bras larges) ou SLIM (bras fins).
 # Les 12 skins fournis sont des emplacements provisoires à remplacer par les vrais skins roleplay.

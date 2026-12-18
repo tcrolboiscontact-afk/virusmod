@@ -1,6 +1,8 @@
 package com.virus.integration.fabric;
 
+import com.virus.command.HostPermission;
 import com.virus.config.VirusConfig;
+import com.virus.map.MapPosition;
 import com.virus.core.VirusContext;
 import com.virus.world.ProtectionPolicy;
 import com.virus.world.ProtectionPolicy.Action;
@@ -8,6 +10,7 @@ import com.virus.world.ProtectionPolicy.Target;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +37,18 @@ public final class WorldProtection {
 	}
 
 	private boolean allows(Player player, Action action, Target target, boolean sneakingWithItem) {
-		return ProtectionPolicy.allows(config(), player.isCreative(), action, target, sneakingWithItem);
+		return ProtectionPolicy.allows(config(), exempt(player), action, target, sneakingWithItem);
+	}
+
+	/** Creative mode and operators escape the protection (decision of 2026-12-18). */
+	private static boolean exempt(Player player) {
+		return player.isCreative() || (player instanceof ServerPlayer serverPlayer && HostPermission.isHost(serverPlayer));
+	}
+
+	/** A fence gate is a passage only when it is a door of the map (a bedroom door can be a fence gate). */
+	private boolean isMapDoor(BlockPos pos) {
+		MapPosition position = new MapPosition(pos.getX(), pos.getY(), pos.getZ());
+		return context.map().current().doors().stream().anyMatch(door -> door.position().equals(position));
 	}
 
 	/** Breaking a block (and starting to break it). */
@@ -48,7 +62,9 @@ public final class WorldProtection {
 			return InteractionResult.PASS;
 		}
 		Block block = level.getBlockState(pos).getBlock();
-		boolean passage = block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock;
+		// Doors and trapdoors to move around; other fence gates are blocked (decision of 2026-12-18).
+		boolean passage = block instanceof DoorBlock || block instanceof TrapDoorBlock
+				|| (block instanceof FenceGateBlock && isMapDoor(pos));
 		boolean sneakingWithItem = player.isSecondaryUseActive() && !held.isEmpty();
 		return allows(player, Action.USE, passage ? Target.PASSAGE : Target.BLOCK, sneakingWithItem)
 				? InteractionResult.PASS : InteractionResult.FAIL;

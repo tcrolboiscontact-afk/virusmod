@@ -3,11 +3,12 @@ package com.virus.world;
 import com.virus.config.VirusConfig;
 
 /**
- * World protection rules, in the lobby and during a game (GAMEPLAY_SYSTEMS §18). Players outside
- * creative mode cannot break or place blocks, nor use interactive blocks and non-player entities
+ * World protection rules, in the lobby and during a game (GAMEPLAY_SYSTEMS §18). Players who are
+ * neither in creative mode nor operators cannot break or place blocks, nor use interactive blocks and non-player entities
  * (armor stands, item frames, flower pots, buttons, chests…). What the game itself needs stays
  * allowed: terminals (handled before this policy), role items, players as targets and, when
- * configured, doors, trapdoors and fence gates to move around. Bedroom doors are still locked at
+ * configured, doors and trapdoors to move around (decision of 2026-12-18; a fence gate counts only
+ * when it is a door registered in the map). Bedroom doors are still locked at
  * night by {@link com.virus.game.DoorLockPolicy}.
  *
  * <p>Pure Java: the Minecraft layer only classifies what the player targets.
@@ -30,7 +31,7 @@ public final class ProtectionPolicy {
 	public enum Target {
 		/** Any block other than a passage. */
 		BLOCK,
-		/** Door, trapdoor or fence gate. */
+		/** Door, trapdoor, or fence gate registered as a map door. */
 		PASSAGE,
 		/** Another player (role items, shots). */
 		PLAYER,
@@ -45,12 +46,12 @@ public final class ProtectionPolicy {
 	}
 
 	/**
-	 * @param creative          true for a player in creative mode (map builders and hosts preparing the map)
+	 * @param exempt            true for a player in creative mode or an operator (decision of 2026-12-18)
 	 * @param sneakingWithItem  true when the player sneaks with an item in hand: a click on a passage would place it
 	 */
-	public static boolean allows(VirusConfig.WorldConfig config, boolean creative, Action action, Target target,
+	public static boolean allows(VirusConfig.WorldConfig config, boolean exempt, Action action, Target target,
 			boolean sneakingWithItem) {
-		if (!config.protectWorld() || creative) {
+		if (!config.protectWorld() || exempt) {
 			return true;
 		}
 		return switch (action) {
