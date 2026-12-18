@@ -12,7 +12,7 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew compileClientJava --stacktrace -x test --offline || ./gradlew compileClientJava -x test || true
+      - run: ./gradlew compileClientJava --stacktrace -x test || true
       - name: javap
         run: |
           find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -iE 'minecraft|fabric-api|fabric-events|fabric-entity' | grep -v sources > jars.txt || true
@@ -24,7 +24,7 @@ jobs:
             echo "===== $c"; javap -cp "$CP" -p "$c" 2>&1 | grep -v lambda | head -60
           done
           for c in net.minecraft.server.MinecraftServer net.minecraft.server.level.ServerLevel net.minecraft.world.level.Level net.minecraft.world.entity.player.Player net.minecraft.world.entity.Entity; do
-            echo "===== $c (filtered)"; javap -cp "$CP" -p "$c" 2>&1 | grep -iE "gamerule|scoreboard|isCreative|isSpectator|getProfile|getGameProfile|isSecondaryUseActive|getAbilities|mayBuild" | head -30
+            echo "===== $c (filtered)"; javap -cp "$CP" -p "$c" 2>&1 | grep -iE "gamerule|scoreboard|isCreative|isSpectator|getProfile|getGameProfile|isSecondaryUseActive|getAbilities|mayBuild|createUnresolved" | head -30
           done
           echo "===== gamerule fields"
           for j in $(cat jars.txt); do unzip -l "$j" 2>/dev/null | grep -iE 'gamerule|PlayerSkin|ClientAsset|ItemFrame|ArmorStand|FlowerPot' | head -40; done
