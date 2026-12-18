@@ -1,0 +1,25 @@
+name: api-probe
+on:
+  push:
+    branches: [ 'claude/project-thread-omor6t' ]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew compileClientJava --stacktrace -x test || true
+      - name: javap
+        run: |
+          find ~/.gradle .gradle -name '*.jar' 2>/dev/null | grep -iE 'minecraft|fabric-api|fabric-events|fabric-entity' | grep -v sources > jars.txt || true
+          cat jars.txt | head -80
+          CP=$(paste -sd: jars.txt)
+          for c in net.minecraft.client.player.AbstractClientPlayer net.minecraft.world.entity.player.PlayerSkin net.minecraft.client.resources.PlayerSkin net.minecraft.core.ClientAsset 'net.minecraft.core.ClientAsset$ResourceTexture' 'net.minecraft.core.ClientAsset$Texture' net.minecraft.world.item.component.ResolvableProfile 'net.minecraft.world.item.component.ResolvableProfile$Static' 'net.minecraft.world.item.component.ResolvableProfile$Partial' 'net.minecraft.world.entity.player.PlayerSkin$Patch' net.minecraft.world.entity.player.PlayerModelType net.minecraft.world.entity.decoration.Mannequin net.minecraft.world.entity.Avatar net.minecraft.client.entity.ClientAvatarEntity net.minecraft.world.level.gamerules.GameRules net.minecraft.world.level.GameRules net.minecraft.world.scores.Scoreboard net.minecraft.world.scores.PlayerTeam 'net.minecraft.world.scores.Team$Visibility' net.minecraft.server.ServerScoreboard net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents net.fabricmc.fabric.api.event.player.AttackBlockCallback net.fabricmc.fabric.api.event.player.AttackEntityCallback net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents net.minecraft.world.level.block.DoorBlock net.minecraft.world.level.block.TrapDoorBlock net.minecraft.world.level.block.FenceGateBlock net.minecraft.client.renderer.entity.player.AvatarRenderer net.minecraft.client.multiplayer.PlayerInfo net.minecraft.world.entity.player.Player; do
+            echo "===== $c"; javap -cp "$CP" -p "$c" 2>&1 | head -120
+          done
+          echo "===== gamerule fields"
+          for j in $(cat jars.txt); do unzip -l "$j" 2>/dev/null | grep -iE 'gamerule|PlayerSkin|ClientAsset|ItemFrame|ArmorStand|FlowerPot' | head -40; done
