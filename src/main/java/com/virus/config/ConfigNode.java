@@ -139,6 +139,34 @@ final class ConfigNode {
 		return child;
 	}
 
+	/**
+	 * Returns the entries of a list of mappings. A missing list gives an empty list (with a warning),
+	 * an entry that is not a mapping is reported and skipped.
+	 */
+	List<ConfigNode> mapList(String key) {
+		Object value = read(key);
+		List<ConfigNode> result = new ArrayList<>();
+		if (value == null) {
+			return result;
+		}
+		if (!(value instanceof List<?> list)) {
+			issues.add(ValidationIssue.error(file, childPath(key), "liste attendue, reçu : " + value));
+			return result;
+		}
+		for (int index = 0; index < list.size(); index++) {
+			Map<String, Object> map = asMap(list.get(index));
+			String entryPath = childPath(key) + "[" + index + "]";
+			if (map == null) {
+				issues.add(ValidationIssue.error(file, entryPath, "section attendue, reçu : " + list.get(index)));
+				continue;
+			}
+			ConfigNode child = new ConfigNode(file, entryPath, map, issues);
+			children.add(child);
+			result.add(child);
+		}
+		return result;
+	}
+
 	/** Reports keys present in the file but never read by the parser, recursively. Call after reading. */
 	void reportUnknownKeys() {
 		children.forEach(ConfigNode::reportUnknownKeys);

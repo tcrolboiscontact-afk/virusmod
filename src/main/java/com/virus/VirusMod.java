@@ -11,14 +11,21 @@ import com.virus.integration.fabric.UiBridge;
 import com.virus.command.HostPermission;
 import com.virus.command.RecoveryCommandsHint;
 import com.virus.persistence.game.GameSaves;
+import com.virus.integration.fabric.SkinBridge;
 import com.virus.integration.fabric.VoiceBridge;
+import com.virus.integration.fabric.WorldProtection;
+import com.virus.integration.fabric.WorldRules;
 import com.virus.integration.fabric.network.VirusPayloads;
 import com.virus.lobby.LobbyService;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -45,7 +52,10 @@ public final class VirusMod implements ModInitializer {
 		GameWorldAdapter world = new GameWorldAdapter(context);
 		UiBridge ui = new UiBridge(context, world);
 		RoleItems items = new RoleItems(context, world);
-		world.bind(ui, items, new VoiceBridge(context, world));
+		SkinBridge skins = new SkinBridge(context);
+		WorldRules worldRules = new WorldRules(context);
+		WorldProtection protection = new WorldProtection(context);
+		world.bind(ui, items, new VoiceBridge(context, world), skins);
 		VirusPayloads.register();
 		ui.registerReceivers();
 
@@ -53,6 +63,8 @@ public final class VirusMod implements ModInitializer {
 				VirusCommands.register(dispatcher, context, debug, ui));
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			world.attach(server);
+			skins.attach(server);
+			worldRules.onServerStarted(server);
 			// GAME_FLOW §11: a saved game waits for a host, or resumes alone after 60 s.
 			if (context.saves().onServerStarted() != GameSaves.Status.NONE) {
 				RecoveryCommandsHint.log(context.saves());
@@ -67,6 +79,7 @@ public final class VirusMod implements ModInitializer {
 				context.engine().stop("arrêt du serveur");
 			}
 			world.detach();
+			skins.detach();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			context.engine().tick();
@@ -77,6 +90,8 @@ public final class VirusMod implements ModInitializer {
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ServerPlayer player = handler.getPlayer();
+			worldRules.onJoin(server, player);
+			skins.onJoin(player);
 			if (context.saves().blocksLaunch() && HostPermission.isHost(player)) {
 				RecoveryCommandsHint.lines(context.saves()).forEach(line ->
 						player.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.YELLOW)));
@@ -94,6 +109,7 @@ public final class VirusMod implements ModInitializer {
 			ServerPlayer player = handler.getPlayer();
 			context.lobby().onPlayerDisconnected(player.getUUID());
 			context.engine().onPlayerDisconnected(player.getUUID());
+			skins.onLeave(player.getUUID());
 			debug.disable(player.getUUID());
 		});
 
@@ -105,14 +121,30 @@ public final class VirusMod implements ModInitializer {
 			// Terminals (phase 6): right click on the block of a terminal marker.
 			if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
 					&& hand == InteractionHand.MAIN_HAND) {
-				return ui.onUseBlock(serverPlayer, serverLevel, hit.getBlockPos());
+				InteractionResult terminal = ui.onUseBlock(serverPlayer, serverLevel, hit.getBlockPos());
+				if (terminal != InteractionResult.PASS) {
+					return terminal;
+				}
 			}
-			return InteractionResult.PASS;
+			// GAMEPLAY_SYSTEMS §18: no other block use nor placement outside creative mode.
+			return protection.onUseBlock(player, level, hit.getBlockPos(), player.getItemInHand(hand));
 		});
-		// Role items (pistol, revolver, syringe, vial, sample).
-		UseItemCallback.EVENT.register((player, level, hand) -> items.onUseItem(player, player.getItemInHand(hand)));
-		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
-				hand == InteractionHand.MAIN_HAND ? items.onUseEntity(player, player.getItemInHand(hand), entity) : InteractionResult.PASS);
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> protection.allowsBreak(player, level));
+		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
+				protection.allowsBreak(player, level) ? InteractionResult.PASS : InteractionResult.FAIL);
+		// Role items (pistol, revolver, syringe, vial, sample); other items are protected (buckets, boats…).
+		UseItemCallback.EVENT.register((player, level, hand) -> {
+			InteractionResult role = items.onUseItem(player, player.getItemInHand(hand));
+			return role != InteractionResult.PASS ? role : protection.onUseItem(player, level, player.getItemInHand(hand));
+		});
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			InteractionResult role = hand == InteractionHand.MAIN_HAND
+					? items.onUseEntity(player, player.getItemInHand(hand), entity) : InteractionResult.PASS;
+			return role != InteractionResult.PASS ? role : protection.onUseEntity(player, level, entity);
+		});
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> protection.onAttackEntity(player, level, entity));
+		// GAMEPLAY_SYSTEMS §18: no mob spawns.
+		ServerEntityEvents.ALLOW_LOAD.register((entity, level, reason, flag) -> worldRules.allowsLoad(entity, reason));
 		// VOICE_AND_COMMUNICATION §7: no public chat during a game, spectators have their own channel.
 		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> ui.allowChat(sender, message.decoratedContent()));
 		// GAME_RULES §6: no vanilla damage during a game.

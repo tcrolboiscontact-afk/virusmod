@@ -3,6 +3,13 @@
 Toutes les évolutions notables du projet sont consignées ici.
 
 ## [Unreleased]
+### Skins roleplay, pseudos, mobs et protection du monde (demandes du 2026-12-18)
+- Skins roleplay : 12 skins configurables (`skins.yml`), tirage distinct dans le lobby, redistribution reproductible au lancement (identifiant de partie + numéro), affichage côté client (mixin `PlayerInfo#getSkin`), corps des victimes au skin roleplay. 12 textures provisoires.
+- Pseudos masqués au-dessus des têtes (équipe `virus_hidden`) et remplacés par le nom du personnage dans la liste Tab (mixin `PlayerInfo#getTabListDisplayName`) ; vrais pseudos sur les téléphones seulement.
+- Aucun spawn de mobs : règles de jeu du monde désactivées au démarrage, autres arrivées de mobs refusées.
+- Protection du monde pour les joueurs ni créatifs ni opérateurs, lobby et partie : blocs, blocs interactifs, portillons, armor stands, cadres, pots de fleurs, entités et objets protégés ; terminaux, objets de rôle, portes et trappes restent utilisables (`world.yml`).
+- 16 nouveaux tests (`SkinAssignmentServiceTest`, `ProtectionPolicyTest`, `ConfigParserTest`).
+
 ### Tests en vraie partie
 - Guide de test pour les parties réelles à 8 et 12 joueurs : `docs/06-testing/REAL_GAME_TEST_GUIDE.md` (installation, préparation de la carte, listes de contrôle, modèle de bug).
 - Gel des déplacements pendant une pause (`GAME_FLOW.md` §12) : les joueurs vivants sont ramenés à leur position s'ils s'en écartent de plus de 0,2 bloc, la vue reste libre, les spectateurs ne sont pas concernés (`PauseFreeze`, 4 tests).

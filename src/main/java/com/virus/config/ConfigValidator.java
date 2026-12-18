@@ -20,6 +20,7 @@ public final class ConfigValidator {
 		validateGameplay(config.gameplay(), issues);
 		validateCommunication(config.communication(), issues);
 		validatePersistence(config.persistence(), issues);
+		validateSkins(config.skins(), issues);
 		return new ValidationReport(issues);
 	}
 
@@ -101,6 +102,43 @@ public final class ConfigValidator {
 			issues.add(ValidationIssue.warning(file, "persistence.sqlite.snapshot_interval_seconds",
 					"valeur décidée : " + DECIDED_SNAPSHOT_INTERVAL_SECONDS + " s"));
 		}
+	}
+
+	private static void validateSkins(VirusConfig.SkinsConfig skins, List<ValidationIssue> issues) {
+		String file = ConfigFile.SKINS.fileName();
+		if (!skins.enabled()) {
+			return;
+		}
+		if (skins.list().isEmpty()) {
+			issues.add(ValidationIssue.error(file, "skins.list", "au moins un skin est obligatoire quand enabled vaut true"));
+			return;
+		}
+		if (skins.list().size() > SKIN_COUNT) {
+			issues.add(ValidationIssue.warning(file, "skins.list",
+					skins.list().size() + " skins listés : seuls les " + SKIN_COUNT + " premiers sont utilisés"));
+		} else if (skins.list().size() < SKIN_COUNT) {
+			issues.add(ValidationIssue.warning(file, "skins.list",
+					"moins de " + SKIN_COUNT + " skins : des joueurs partageront un même skin dans une partie à 12"));
+		}
+		java.util.Set<String> ids = new java.util.HashSet<>();
+		for (int index = 0; index < skins.list().size(); index++) {
+			VirusConfig.SkinEntry entry = skins.list().get(index);
+			String key = "skins.list[" + index + "]";
+			if (!isResourceName(entry.id())) {
+				issues.add(ValidationIssue.error(file, key + ".id", "identifiant invalide (a-z, 0-9, _ ; 1 à 64 caractères)"));
+			} else if (!ids.add(entry.id())) {
+				issues.add(ValidationIssue.error(file, key + ".id", "identifiant en double : " + entry.id()));
+			}
+			if (!isResourceName(entry.texture())) {
+				issues.add(ValidationIssue.error(file, key + ".texture",
+						"nom de texture invalide (a-z, 0-9, _ ; sans .png ni dossier)"));
+			}
+		}
+	}
+
+	/** Lower-case resource name usable in an {@code Identifier} path segment. */
+	static boolean isResourceName(String value) {
+		return value != null && value.matches("[a-z0-9_]{1,64}");
 	}
 
 	private static void validateSqliteFile(String value, String file, List<ValidationIssue> issues) {

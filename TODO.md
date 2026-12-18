@@ -25,6 +25,9 @@
 - [x] Définir les règles de transfert ou d'absence de l'hôte.
 - [ ] Choisir les emplacements des caméras sur la carte (propriétaire de la carte).
 
+- [x] Confirmer les interprétations du 2026-12-18 (skins, pseudos, mobs, protection) : tranché par Tim le jour même.
+- [ ] Fournir les 12 skins roleplay (PNG 64×64, modèle large ou fin) pour remplacer les emplacements provisoires.
+
 ## Architecture et réalisation
 - [x] Phase 4 : décisions de Tim sur la réinfection, la victoire du Justicier et le tir sur soi-même (1A 2A 3A).
 - [x] Objets et interactions pour le vote, la seringue et les tirs (phase 6) ; les commandes restent pour les tests.

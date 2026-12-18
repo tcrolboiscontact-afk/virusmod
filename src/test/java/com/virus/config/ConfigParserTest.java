@@ -236,4 +236,61 @@ class ConfigParserTest {
 		assertFalse(result.report().hasErrors());
 		assertTrue(hasIssue(result, Severity.WARNING, "persistence.sqlite.snapshot_interval_seconds"));
 	}
+
+	@Test
+	void skinListIsParsedWithModels() {
+		ConfigLoadResult result = parseWith(ConfigFile.SKINS, """
+				skins:
+				  enabled: true
+				  list:
+				    - id: medecin
+				      name: "Médecin"
+				      texture: medecin
+				      model: SLIM
+				""");
+		assertFalse(result.report().hasErrors(), () -> result.report().issues().toString());
+		VirusConfig.SkinEntry entry = result.config().skins().list().get(0);
+		assertEquals(new VirusConfig.SkinEntry("medecin", "Médecin", "medecin", VirusConfig.SkinModel.SLIM), entry);
+		assertTrue(hasIssue(result, Severity.WARNING, "skins.list"), "fewer than 12 skins should warn");
+	}
+
+	@Test
+	void invalidSkinEntriesAreBlocking() {
+		ConfigLoadResult result = parseWith(ConfigFile.SKINS, """
+				skins:
+				  enabled: true
+				  list:
+				    - id: a
+				      name: "A"
+				      texture: "../evil.png"
+				      model: WIDE
+				    - id: a
+				      name: "B"
+				      texture: b
+				      model: WIDE
+				""");
+		assertTrue(hasIssue(result, Severity.ERROR, "skins.list[0].texture"));
+		assertTrue(hasIssue(result, Severity.ERROR, "skins.list[1].id"));
+	}
+
+	@Test
+	void enabledSkinsNeedAtLeastOneEntry() {
+		ConfigLoadResult result = parseWith(ConfigFile.SKINS, "skins:\n  enabled: true\n  list: []\n");
+		assertTrue(hasIssue(result, Severity.ERROR, "skins.list"));
+		ConfigLoadResult disabled = parseWith(ConfigFile.SKINS, "skins:\n  enabled: false\n  list: []\n");
+		assertFalse(disabled.report().hasErrors());
+	}
+
+	@Test
+	void worldProtectionsCanBeTurnedOff() {
+		ConfigLoadResult result = parseWith(ConfigFile.WORLD, """
+				world:
+				  hide_name_tags: false
+				  disable_mob_spawning: false
+				  protect_world: false
+				  allow_doors: false
+				""");
+		assertFalse(result.report().hasErrors());
+		assertEquals(new VirusConfig.WorldConfig(false, false, false, false), result.config().world());
+	}
 }

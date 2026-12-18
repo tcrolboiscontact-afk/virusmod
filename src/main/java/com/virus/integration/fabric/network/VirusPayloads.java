@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 public final class VirusPayloads {
 	static final int MAX_TEXT = 512;
 	static final int MAX_LINES = 64;
+	static final int MAX_NAME = 64;
 
 	private VirusPayloads() {
 	}
@@ -64,6 +65,10 @@ public final class VirusPayloads {
 			values.add(buf.readVarInt());
 		}
 		return List.copyOf(values);
+	}
+
+	static String clipName(String text) {
+		return text.length() <= MAX_NAME ? text : text.substring(0, MAX_NAME);
 	}
 
 	static String clip(String text) {
@@ -191,6 +196,48 @@ public final class VirusPayloads {
 		}
 	}
 
+	/**
+	 * Roleplay skin of every connected player (GAMEPLAY_SYSTEMS §18), always sent whole. A texture is
+	 * a resource name under {@code assets/virus/textures/entity/skins/}; a player absent from the
+	 * list keeps their own skin. {@code names} replace the players' names in the player list.
+	 */
+	public record Skins(List<UUID> players, List<String> textures, List<Boolean> slim, List<String> names)
+			implements CustomPacketPayload {
+		public static final Type<Skins> TYPE = new Type<>(id("skins"));
+		public static final StreamCodec<FriendlyByteBuf, Skins> CODEC = StreamCodec.of((buf, p) -> {
+			int size = Math.min(Math.min(p.players.size(), p.textures.size()),
+					Math.min(Math.min(p.slim.size(), p.names.size()), MAX_LINES));
+			buf.writeVarInt(size);
+			for (int i = 0; i < size; i++) {
+				buf.writeUUID(p.players.get(i));
+				buf.writeUtf(p.textures.get(i), 64);
+				buf.writeBoolean(p.slim.get(i));
+				buf.writeUtf(clipName(p.names.get(i)), MAX_NAME);
+			}
+		}, buf -> {
+			int size = buf.readVarInt();
+			if (size < 0 || size > MAX_LINES) {
+				throw new IllegalArgumentException("Too many skins: " + size);
+			}
+			List<UUID> players = new ArrayList<>(size);
+			List<String> textures = new ArrayList<>(size);
+			List<Boolean> slim = new ArrayList<>(size);
+			List<String> names = new ArrayList<>(size);
+			for (int i = 0; i < size; i++) {
+				players.add(buf.readUUID());
+				textures.add(buf.readUtf(64));
+				slim.add(buf.readBoolean());
+				names.add(buf.readUtf(MAX_NAME));
+			}
+			return new Skins(List.copyOf(players), List.copyOf(textures), List.copyOf(slim), List.copyOf(names));
+		});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** The player's own phone: contacts, status of the line, conversations and call log. */
 	public record Phone(boolean available, String status, boolean incoming, boolean inCall, List<Integer> contactNumbers,
 			List<String> contactLabels, List<String> conversations, List<String> callLog) implements CustomPacketPayload {
@@ -279,6 +326,7 @@ public final class VirusPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(MiniGame.TYPE, MiniGame.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Camera.TYPE, Camera.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Phone.TYPE, Phone.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Skins.TYPE, Skins.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PhoneMessage.TYPE, PhoneMessage.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Intent.TYPE, Intent.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MiniGameResult.TYPE, MiniGameResult.CODEC);

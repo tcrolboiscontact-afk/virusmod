@@ -111,6 +111,18 @@
 - Publication : une release GitHub est créée seulement quand Tim pousse le tag `v<version>` ; pas de page Modrinth pour l'instant.
 - Passage en V1 finale (1.0.0) : après une vraie partie à 8 joueurs et une à 12 joueurs sans bug bloquant.
 
+## Demandes de Tim du 2026-12-18 (skins, pseudos, mobs, protection)
+Demandé : skin aléatoire parmi 12 skins roleplay, pseudos masqués, aucun spawn de mobs, aucune destruction ni interaction avec blocs, armor stands, cadres, pots de fleurs et blocs interactifs, dans le lobby et pendant la partie. Détail : `GAMEPLAY_SYSTEMS.md` §18.
+
+Tranché par Tim le 2026-12-18 :
+- Skins distribués aléatoirement à chaque partie parmi la liste ; skin conservé toute la partie.
+- Vrais pseudos visibles uniquement sur les téléphones : liste Tab anonymisée (nom du personnage) et aucun nom au-dessus des têtes.
+- Mobs déjà présents dans le monde conservés (décor) ; seuls les nouveaux spawns sont empêchés.
+- Exemption de la protection : joueurs en mode créatif et opérateurs.
+- Portes et trappes utilisables ; tout le reste bloqué (portillons compris, sauf ceux déclarés comme portes de la carte).
+
+Reste OPEN : les 12 skins réels ne sont pas encore fournis (12 emplacements provisoires dans `skins.yml` et le mod).
+
 ## Points restant à vérifier (TO_VERIFY, non bloquants pour la conception)
 - API Simple Voice Chat et portée asymétrique 16/2 blocs : implémentées en phase 7 (réémission des paquets micro par le serveur) ; rendu à vérifier en partie réelle avec des clients Simple Voice Chat.
 - Version exacte de `voicechat-api` compatible avec Simple Voice Chat 2.6.27+26.2 : compilée en CI, à confirmer en partie.

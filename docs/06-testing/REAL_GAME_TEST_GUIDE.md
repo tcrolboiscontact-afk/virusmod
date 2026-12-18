@@ -113,6 +113,15 @@ Composition attendue : 2 terroristes, 2 citoyens ordinaires (dont le porteur), 2
 
 Cocher ✔ (conforme), ✘ (bug, à noter au §8) ou — (pas pu tester). Les points marqués 🎯 ne peuvent être validés qu'en vraie partie (§9).
 
+### 6.0 Lobby : skins, pseudos, mobs, protection (2026-12-18)
+- [ ] Chaque joueur a un skin roleplay différent (vu par les autres, en F5 et dans la liste Tab) ; aucune cape.
+- [ ] La liste Tab affiche les noms des personnages, jamais les vrais pseudos ; les téléphones affichent les vrais pseudos.
+- [ ] Aucun pseudo au-dessus des têtes, même à travers un mur.
+- [ ] Aucun animal ni monstre n'apparaît pendant toute la session (règle `spawn_mobs` à false : `/gamerule spawn_mobs`).
+- [ ] Joueur ni créatif ni opérateur : impossible de casser/poser un bloc, d'ouvrir un coffre, d'appuyer sur un bouton, de vider un pot de fleurs, de tourner ou casser un cadre, de toucher un armor stand.
+- [ ] Les portes et trappes s'ouvrent pour circuler, pas les portillons ; les terminaux s'ouvrent pendant la partie.
+- [ ] Au lancement, les skins sont redistribués, puis ne changent plus (reconnexion comprise) ; le corps d'une victime porte son skin roleplay.
+
 ### 6.1 Lancement et révélation
 - [ ] `/virus lobby check` puis `/virus start` sans erreur.
 - [ ] Chaque joueur voit un écran de révélation avec son rôle, son numéro et seulement ce qu'il a le droit de savoir (les terroristes se voient entre eux, les chercheurs aussi ; le porteur ne sait pas qu'il l'est).

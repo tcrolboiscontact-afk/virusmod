@@ -54,7 +54,9 @@ public final class VirusModClient implements ClientModInitializer {
 				open(new PhoneScreen(payload));
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(VirusPayloads.Skins.TYPE, (payload, context) -> RoleplaySkins.apply(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			RoleplaySkins.clear();
 			CameraView.stop();
 			ClientState.reset();
 		});
